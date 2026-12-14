@@ -1,0 +1,398 @@
+var Stapel = (function () {
+  var W = 360, HOCH = 4800, R = 9, T = 1.25, KIPP = 0.12, G = 900 * T * T, VMAX = 560 * T, ZUG = 120;
+
+  var regeln = {
+    seil: { an: true, reichweite: 170, ladungen: 3, abkling: 0.35, einholen: 20, minHoehe: 0 },
+    koerperLeben: 2 * 3600e3
+  };
+
+  function regelnSetzen(neu) {
+    if (!neu || typeof neu !== 'object') return regeln;
+    if (neu.seil && typeof neu.seil === 'object') {
+      Object.keys(regeln.seil).forEach(function (k) {
+        if (neu.seil[k] !== undefined && neu.seil[k] !== null && typeof neu.seil[k] === typeof regeln.seil[k]) regeln.seil[k] = neu.seil[k];
+      });
+    } else if (typeof neu.seil === 'boolean') regeln.seil.an = neu.seil;
+    if (typeof neu.koerperLeben === 'number' && neu.koerperLeben >= 0) regeln.koerperLeben = neu.koerperLeben;
+    return regeln;
+  }
+
+  function zufall(saat) {
+    var s = saat >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      var t = Math.imul(s ^ (s >>> 15), 1 | s);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function tagesSaat(tag) {
+    var h = 2166136261;
+    for (var i = 0; i < tag.length; i++) h = Math.imul(h ^ tag.charCodeAt(i), 16777619);
+    return h >>> 0;
+  }
+
+  function deckelfrei(feste, x0, x1, y) {
+    for (var i = feste.length - 1; i >= 0; i--) {
+      var b = feste[i];
+      if (b.art === 'boden' || b.art === 'start' || b.y1 >= y + 40 || b.y1 <= y - 135) continue;
+      if (Math.min(x1, b.x1) - Math.max(x0, b.x0) > 6) return false;
+    }
+    return true;
+  }
+
+  function zoneVon(y) { return Math.min(3, Math.floor(y / 1200)); }
+
+  function baueTurm(tag) {
+    var r = zufall(tagesSaat(tag));
+    var spanne = function (a, b) { return a + (b - a) * r(); };
+    var feste = [], dornen = [], fahnen = [];
+    feste.push({ x0: 0, y0: -40, x1: W / 2 - 60, y1: 0, art: 'boden' });
+    feste.push({ x0: W / 2 + 60, y0: -40, x1: W, y1: 0, art: 'boden' });
+    feste.push({ x0: W / 2 - 60, y0: -40, x1: W / 2 + 60, y1: 0, art: 'start' });
+    dornen.push({ x0: 0, y0: 0, x1: W / 2 - 60, y1: 7 }, { x0: W / 2 + 60, y0: 0, x1: W, y1: 7 });
+    fahnen.push({ x: W / 2, y: 0 });
+
+    var y = 0, mitte = W / 2, seite = r() < 0.5 ? -1 : 1, naechsteFahne = 420, fehl = 0, letzte = feste[0];
+    while (y < HOCH - 160) {
+      var z = zoneVon(y);
+      var luecke = spanne(52, 78 + z * 9);
+      y += luecke;
+      var fahne = y >= naechsteFahne;
+      var breit = fahne ? 120 : spanne(64 - z * 8, 104 - z * 14);
+      if (r() < 0.28) seite = -seite;
+      var alt = mitte, gefunden = false;
+      for (var versuch = 0; versuch < 14 && !gefunden; versuch++) {
+        if (versuch === 7) seite = -seite;
+        var schub = spanne(40, Math.max(70, 205 - luecke));
+        mitte = Math.max(breit / 2 + 6, Math.min(W - breit / 2 - 6, alt + seite * schub));
+        gefunden = deckelfrei(feste, mitte - breit / 2, mitte + breit / 2, y);
+      }
+      if (!gefunden && ++fehl < 6) { y -= luecke; continue; }
+      fehl = 0;
+      var p = { x0: mitte - breit / 2, y0: y - 12, x1: mitte + breit / 2, y1: y, art: 'stein' };
+      if (fahne) {
+        p.art = 'fahne';
+        fahnen.push({ x: mitte, y: y });
+        naechsteFahne = y + spanne(380, 470);
+      } else if (z >= 2 && r() < 0.3) {
+        p.art = 'broesel';
+      } else if (r() < 0.22 + z * 0.12 && breit > 52) {
+        var frei = Math.max(28, breit * spanne(0.35, 0.55));
+        if (r() < 0.5) dornen.push({ x0: p.x0, y0: y, x1: p.x1 - frei, y1: y + 7 });
+        else dornen.push({ x0: p.x0 + frei, y0: y, x1: p.x1, y1: y + 7 });
+      }
+      feste.push(p);
+      letzte = p;
+
+      if (r() < 0.18 + z * 0.1 && !fahne) {
+        var gb = spanne(30, 46);
+        var gx = mitte > W / 2 ? spanne(gb / 2 + 4, W / 2 - 60) : spanne(W / 2 + 60, W - gb / 2 - 4);
+        var gy = y + spanne(-30, 30);
+        if (deckelfrei(feste, gx - gb / 2, gx + gb / 2, gy)) {
+          feste.push({ x0: gx - gb / 2, y0: gy - 10, x1: gx + gb / 2, y1: gy, art: 'stein' });
+          dornen.push({ x0: gx - gb / 2, y0: gy, x1: gx + gb / 2, y1: gy + 7 });
+        }
+      }
+    }
+
+    var kopf = letzte.y1 + 72, km = (letzte.x0 + letzte.x1) / 2 > W / 2 ? 92 : W - 92;
+    var raus = feste.filter(function (b) { return b !== letzte && b.y1 >= letzte.y1 - 20 && b.x1 >= km - 80 && b.x0 <= km + 80; });
+    feste = feste.filter(function (b) { return raus.indexOf(b) < 0; });
+    dornen = dornen.filter(function (d) { return !raus.some(function (b) { return d.y0 === b.y1 && d.x0 >= b.x0 - 0.1 && d.x1 <= b.x1 + 0.1; }); });
+    feste.push({ x0: km - 80, y0: kopf - 14, x1: km + 80, y1: kopf, art: 'krone' });
+
+    for (var wy = 700; wy < HOCH - 300; wy += spanne(160, 420)) {
+      var zz = zoneVon(wy);
+      if (r() > 0.35 + zz * 0.18) continue;
+      var lang = spanne(70, 150 + zz * 40);
+      var nahFahne = fahnen.some(function (f) { return Math.abs(f.y - wy - lang / 2) < lang / 2 + 40; });
+      if (nahFahne) continue;
+      if (r() < 0.5) dornen.push({ x0: 0, y0: wy, x1: 7, y1: wy + lang, wand: -1 });
+      else dornen.push({ x0: W - 7, y0: wy, x1: W, y1: wy + lang, wand: 1 });
+      wy += lang;
+    }
+
+    return { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: kopf };
+  }
+
+  function koerperRechteck(k) {
+    return { x0: k.x - 11, y0: k.y - 6, x1: k.x + 11, y1: k.y + 6, art: 'koerper', ref: k };
+  }
+
+  function neuerKoerper(turm, x, y, name, farbe, zeit, supporter) {
+    var k = { x: Math.max(4, Math.min(W - 4, x)), y: y, n: name || '?', h: farbe || 0, t: zeit || Date.now(), s: supporter ? 1 : 0 };
+    k.box = koerperRechteck(k);
+    turm.koerper.push(k);
+    var f = Math.floor(k.y / 100);
+    (turm.faecher[f] || (turm.faecher[f] = [])).push(k);
+    return k;
+  }
+
+  function sortiere(turm) {
+    turm.faecher = {};
+    var alt = turm.koerper;
+    turm.koerper = [];
+    alt.forEach(function (k) { neuerKoerper(turm, k.x, k.y, k.n, k.h, k.t, k.s); });
+  }
+
+  function figur(x, y) {
+    return { x: x, y: y, vx: 0, vy: 0, steht: null, tot: false, luft: 0, broesel: null, seil: null, ladungen: regeln.seil.ladungen, bereit: 0, roll: null, ang: 0 };
+  }
+
+  function stoss(f, b, ergebnis) {
+    var nx = Math.max(b.x0, Math.min(f.x, b.x1)), ny = Math.max(b.y0, Math.min(f.y, b.y1));
+    var dx = f.x - nx, dy = f.y - ny, d2 = dx * dx + dy * dy;
+    if (d2 >= R * R) return;
+    var d = Math.sqrt(d2), ux, uy;
+    if (d < 1e-4) {
+      var oben = b.y1 - f.y, unten = f.y - b.y0, li = f.x - b.x0, re = b.x1 - f.x;
+      var m = Math.min(oben, unten, li, re);
+      ux = m === li ? -1 : m === re ? 1 : 0;
+      uy = m === oben ? 1 : m === unten ? -1 : 0;
+      d = 0;
+    } else { ux = dx / d; uy = dy / d; }
+    f.x += ux * (R - d);
+    f.y += uy * (R - d);
+    var vn = f.vx * ux + f.vy * uy;
+    if (uy > 0.72 && f.vy <= 20 * T) {
+      f.vy = 0;
+      ergebnis.boden = b;
+    } else if (vn < 0) {
+      var prall = 1.5;
+      f.vx -= ux * vn * prall;
+      f.vy -= uy * vn * prall;
+      ergebnis.prall = Math.max(ergebnis.prall || 0, -vn);
+    }
+  }
+
+  function nahsteBox(turm, x, y, toleranz) {
+    var best = null, bd = toleranz * toleranz;
+    var pruefe = function (b) {
+      if (b.weg || b.art === 'boden') return;
+      var nx = Math.max(b.x0, Math.min(x, b.x1)), ny = Math.max(b.y0, Math.min(y, b.y1));
+      var d = (x - nx) * (x - nx) + (y - ny) * (y - ny);
+      if (d <= bd) { bd = d; best = { box: b, x: nx, y: ny }; }
+    };
+    turm.feste.forEach(function (b) { if (b.y1 > y - 60 && b.y0 < y + 60) pruefe(b); });
+    var fa = Math.floor(y / 100);
+    for (var j = fa - 1; j <= fa + 1; j++) (turm.faecher[j] || []).forEach(function (k) { pruefe(k.box); });
+    return best;
+  }
+
+  function seilWerfen(turm, f, x, y, uhr) {
+    var r = regeln.seil;
+    if (!r.an) return { ok: false, grund: 'aus' };
+    if (f.tot || f.steht) return { ok: false, grund: 'boden' };
+    if (f.seil) return { ok: false, grund: 'schon' };
+    if (f.ladungen <= 0) return { ok: false, grund: 'leer' };
+    if (uhr < f.bereit) return { ok: false, grund: 'pause' };
+    if (f.y < r.minHoehe) return { ok: false, grund: 'zu_tief' };
+    var z = nahsteBox(turm, x, y, 18);
+    if (!z) return { ok: false, grund: 'kein_ziel' };
+    if (z.y < f.y - 4) return { ok: false, grund: 'unten' };
+    var d = Math.hypot(f.x - z.x, f.y - z.y);
+    if (d > r.reichweite) return { ok: false, grund: 'weit' };
+    f.seil = { ax: z.x, ay: z.y, l: Math.max(26, d), box: z.box };
+    f.ladungen--;
+    return { ok: true, ax: z.x, ay: z.y };
+  }
+
+  function seilLoesen(f, uhr) {
+    if (!f.seil) return false;
+    f.seil = null;
+    f.bereit = (uhr || 0) + regeln.seil.abkling;
+    return true;
+  }
+
+  function aufraeumen(turm, jetzt) {
+    var leben = regeln.koerperLeben;
+    if (!(leben > 0)) return 0;
+    var bleibt = [], weg = 0;
+    turm.koerper.forEach(function (k) {
+      if (jetzt - k.t > leben) { k.box.weg = true; weg++; } else bleibt.push(k);
+    });
+    if (!weg) return 0;
+    turm.koerper = bleibt;
+    turm.faecher = {};
+    bleibt.forEach(function (k) { var i = Math.floor(k.y / 100); (turm.faecher[i] || (turm.faecher[i] = [])).push(k); });
+    return weg;
+  }
+
+  function restzeit(k, jetzt) {
+    return regeln.koerperLeben > 0 ? k.t + regeln.koerperLeben - jetzt : Infinity;
+  }
+
+  function trifft(f, d) {
+    var nx = Math.max(d.x0 + 1.5, Math.min(f.x, d.x1 - 1.5)), ny = Math.max(d.y0, Math.min(f.y, d.y1 - 1.5));
+    var dx = f.x - nx, dy = f.y - ny;
+    return dx * dx + dy * dy < (R - 1.5) * (R - 1.5);
+  }
+
+  function schritt(turm, f, dt, uhr) {
+    if (f.tot) return null;
+    var ergebnis = {};
+    if (f.roll && !f.steht) f.roll = null;
+    if (f.roll) {
+      var ro = f.roll, sb = f.steht;
+      if (sb.weg) { f.roll = null; f.steht = null; }
+      else {
+        ro.t += dt;
+        var th = Math.min(1, ro.t / KIPP) * Math.PI / 2, c = Math.cos(th), sn = Math.sin(th);
+        f.x = ro.x0 + ro.dir * (R + R * (sn - c));
+        f.y = sb.y1 + R * (sn + c);
+        f.ang = ro.ang0 + ro.dir * th;
+        if (f.x < sb.x0 || f.x > sb.x1) {
+          f.roll = null; f.steht = null;
+          f.vx = ro.dir * 70 * T; f.vy = 0;
+        } else if (ro.t >= KIPP) {
+          f.x = ro.x0 + ro.dir * 2 * R;
+          f.y = sb.y1 + R;
+          f.ang = ro.ang0 + ro.dir * Math.PI / 2;
+          if (--ro.n <= 0) f.roll = null;
+          else { ro.t = 0; ro.x0 = f.x; ro.ang0 = f.ang; }
+        }
+        if (f.roll) {
+          for (var q = 0; q < turm.dornen.length; q++) {
+            var dd = turm.dornen[q];
+            if (dd.y1 < f.y - 20 || dd.y0 > f.y + 20 || !trifft(f, dd) || sb.art === 'koerper') continue;
+            f.tot = true; ergebnis.tod = dd; f.roll = null;
+            return ergebnis;
+          }
+          return ergebnis;
+        }
+      }
+    }
+    if (!f.steht) {
+      f.vy -= G * dt;
+      f.luft += dt;
+    }
+    f.x += f.vx * dt;
+    f.y += f.vy * dt;
+
+    if (f.x < R) { f.x = R; if (f.vx < 0) { ergebnis.prall = -f.vx; f.vx = -f.vx * 0.55; } }
+    if (f.x > W - R) { f.x = W - R; if (f.vx > 0) { ergebnis.prall = f.vx; f.vx = -f.vx * 0.55; } }
+
+    if (f.seil) {
+      var sl = f.seil;
+      if (sl.box.weg) { f.seil = null; f.bereit = uhr + regeln.seil.abkling; ergebnis.seilab = true; }
+      else {
+        sl.l = Math.max(26, sl.l - regeln.seil.einholen * dt);
+        var sx = f.x - sl.ax, sy = f.y - sl.ay, sd = Math.sqrt(sx * sx + sy * sy);
+        if (sd > sl.l && sd > 1e-4) {
+          var ux = sx / sd, uy = sy / sd;
+          f.x = sl.ax + ux * sl.l;
+          f.y = sl.ay + uy * sl.l;
+          var vr = f.vx * ux + f.vy * uy;
+          if (vr > 0) { f.vx -= vr * ux; f.vy -= vr * uy; }
+        }
+      }
+    }
+
+    var lo = f.y - 60, hi = f.y + 60;
+    for (var i = 0; i < turm.feste.length; i++) {
+      var b = turm.feste[i];
+      if (b.y1 < lo || b.y0 > hi || b.weg) continue;
+      stoss(f, b, ergebnis);
+    }
+    var fa = Math.floor(f.y / 100);
+    for (var j = fa - 1; j <= fa + 1; j++) {
+      var fach = turm.faecher[j];
+      if (!fach) continue;
+      for (var q = 0; q < fach.length; q++) stoss(f, fach[q].box, ergebnis);
+    }
+
+    if (ergebnis.boden) {
+      if (f.seil) { f.seil = null; f.bereit = uhr + regeln.seil.abkling; ergebnis.seilab = true; }
+      var neu = !f.steht;
+      f.steht = ergebnis.boden;
+      var vh = f.vx;
+      f.vx = 0;
+      if (neu) {
+        ergebnis.landung = f.luft; f.luft = 0;
+        var av = Math.abs(vh);
+        if (av >= 60) {
+          var viertel = Math.PI / 2;
+          f.roll = { dir: vh > 0 ? 1 : -1, n: av < 200 ? 1 : av < 400 ? 2 : 3, t: 0, x0: f.x, ang0: Math.round(f.ang / viertel) * viertel };
+          f.ang = f.roll.ang0;
+        }
+      }
+      if (f.steht.art === 'broesel' && !f.steht.ab) f.steht.ab = uhr + 0.55;
+    } else if (f.steht) {
+      var s = f.steht;
+      var drauf = !s.weg && f.x + R * 0.6 > s.x0 && f.x - R * 0.6 < s.x1 && Math.abs(f.y - R - s.y1) < 1.5;
+      if (!drauf) f.steht = null;
+      else f.y = s.y1 + R;
+    }
+
+    for (var k = 0; k < turm.dornen.length; k++) {
+      var d = turm.dornen[k];
+      if (d.y1 < f.y - 20 || d.y0 > f.y + 20) continue;
+      if (!trifft(f, d) || (f.steht && f.steht.art === 'koerper')) continue;
+      f.tot = true;
+      ergebnis.tod = d;
+      break;
+    }
+    return ergebnis;
+  }
+
+  function broeselUhr(turm, uhr) {
+    for (var i = 0; i < turm.feste.length; i++) {
+      var b = turm.feste[i];
+      if (b.art !== 'broesel' || !b.ab) continue;
+      if (!b.weg && uhr >= b.ab) { b.weg = true; b.zurueck = uhr + 3; }
+      else if (b.weg && uhr >= b.zurueck) { b.weg = false; b.ab = 0; }
+    }
+  }
+
+  function abschuss(dx, dy) {
+    var l = Math.sqrt(dx * dx + dy * dy);
+    if (l < 10) return null;
+    var k = Math.min(l, ZUG) / ZUG;
+    return { vx: dx / l * k * VMAX, vy: dy / l * k * VMAX, kraft: k };
+  }
+
+  function fahneUnter(turm, y) {
+    var best = turm.fahnen[0];
+    for (var i = 0; i < turm.fahnen.length; i++) if (turm.fahnen[i].y <= y + 4 && turm.fahnen[i].y > best.y) best = turm.fahnen[i];
+    return best;
+  }
+
+  function bots(turm, anzahl, saat) {
+    var r = zufall(saat || 7);
+    var dt = 1 / 120, tote = 0, oben = 0;
+    for (var b = 0; b < anzahl; b++) {
+      var fa = turm.fahnen[Math.floor(Math.pow(r(), 1.6) * turm.fahnen.length)];
+      var f = figur(fa.x + (r() - 0.5) * 60, fa.y + R);
+      f.steht = null;
+      for (var spr = 0; spr < 14 && !f.tot; spr++) {
+        var ziel = null;
+        for (var n = 0; n < 6 && !ziel; n++) {
+          var t = turm.feste[Math.floor(r() * turm.feste.length)];
+          if (t.y1 > f.y + 15 && t.y1 < f.y + 170 && !t.weg) ziel = t;
+        }
+        var zx = ziel ? (ziel.x0 + ziel.x1) / 2 - f.x : (r() - 0.5) * 300;
+        var w = Math.atan2(150, zx * 1.15) + (r() - 0.5) * 0.5;
+        var a = abschuss(Math.cos(w) * 120, Math.sin(w) * 120 * (0.75 + r() * 0.3));
+        f.vx = a.vx; f.vy = a.vy; f.steht = null;
+        for (var s = 0; s < 600; s++) {
+          var e = schritt(turm, f, dt, 0);
+          if (f.tot || (f.steht && s > 2)) break;
+        }
+        if (f.y > oben) oben = f.y;
+      }
+      if (f.tot) { neuerKoerper(turm, f.x, f.y, 'bot', Math.floor(r() * 360), Date.now() - Math.floor(r() * 3600e3)); tote++; }
+    }
+    return { tote: tote, oben: oben };
+  }
+
+  return {
+    W: W, HOCH: HOCH, R: R, T: T, G: G, VMAX: VMAX, ZUG: ZUG,
+    baueTurm: function (tag) { var t = baueTurm(tag); t.faecher = {}; return t; },
+    neuerKoerper: neuerKoerper, sortiere: sortiere, figur: figur, schritt: schritt,
+    regeln: regeln, regelnSetzen: regelnSetzen, seilWerfen: seilWerfen, seilLoesen: seilLoesen, aufraeumen: aufraeumen, restzeit: restzeit,
+    broeselUhr: broeselUhr, abschuss: abschuss, fahneUnter: fahneUnter, bots: bots, zoneVon: zoneVon, zufall: zufall
+  };
+})();
+if (typeof module !== 'undefined') module.exports = Stapel;
