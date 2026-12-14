@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Stapel</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0c14; color: #eef; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #buehne { position: relative; height: 100%; max-width: 60vh; margin: 0 auto; }
+  #welt { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #welt:active { cursor: grabbing; }
+  #leiste { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 10px 12px; font-size: 13px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #leiste b { font-size: 20px; display: block; }
+  #leiste .rechts { text-align: right; opacity: .85; }
+  .deck { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8,8,16,.78); backdrop-filter: blur(3px); }
+  .deck[hidden] { display: none; }
+  .karte { width: min(320px, 86%); text-align: center; }
+  h1 { font-size: 54px; letter-spacing: 4px; margin: 0 0 4px; }
+  .datum { opacity: .6; font-size: 13px; margin-bottom: 18px; }
+  .regel { line-height: 1.5; margin: 0 0 22px; }
+  .regel em { font-style: normal; color: #ffe066; }
+  input, button { font: inherit; border-radius: 10px; border: 0; padding: 12px 14px; width: 100%; box-sizing: border-box; }
+  input { background: #1d1d2c; color: #fff; margin-bottom: 10px; text-align: center; }
+  button { background: #ffd34d; color: #14141c; font-weight: 700; cursor: pointer; }
+  button.leise { background: #2a2a3c; color: #dde; margin-top: 8px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 700; color: #ffd34d; border: 1px solid #ffd34d; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+  #einladung input { font-size: 12px; }
+  #einladung .klein { margin: 0 0 10px; }
+  #einladung { margin-bottom: 14px; }
+  .klein { font-size: 13px; opacity: .7; margin: -10px 0 8px; }
+  button.text { background: none; color: #ffe066; padding: 4px; font-size: 13px; margin-bottom: 14px; text-decoration: underline; width: auto; }
+  #zielhud { position: absolute; top: 84px; left: 12px; width: auto; background: rgba(8,8,16,.55); color: #eef; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; text-align: left; }
+  #zielhud .balken { display: block; height: 4px; margin-top: 5px; background: #2a2a3c; border-radius: 2px; overflow: hidden; }
+  #zielhud .balken i { display: block; height: 100%; width: 0; background: #ffd34d; }
+  #zieltitel { font-size: 34px; letter-spacing: 2px; }
+  #punkte { display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; margin: 0 0 16px; }
+  #punkte i { aspect-ratio: 1; border-radius: 50%; background: #2a2a3c; }
+  #punkte i.an { background: #ffd34d; }
+  #punkte i.ich { background: #fff; box-shadow: 0 0 0 2px #ff7a59; }
+  #punkte.gold i { background: #ffe066; }
+  .fuss { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); white-space: nowrap; display: flex; gap: 8px; font-size: 13px; }
+  .fuss a { color: #cfd2e6; text-decoration: none; background: rgba(8,8,16,.85); padding: 6px 12px; border-radius: 8px; }
+  .fuss a:hover { color: #ffe066; text-decoration: underline; }
+  #menuknopf { position: absolute; top: 62px; right: 12px; width: auto; background: rgba(8,8,16,.55); color: #eef; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; }
+  .meldung { color: #ff8a8a; font-size: 13px; margin: 0 0 10px; }
+  .codebox { font-family: ui-monospace, monospace; font-size: 18px; letter-spacing: 1px; background: #1d1d2c; border-radius: 10px; padding: 14px; margin-bottom: 14px; word-break: break-all; user-select: all; }
+  #dev { position: absolute; bottom: 8px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="buehne">
+  <canvas id="welt"></canvas>
+  <div id="leiste">
+    <div><b id="hoehe">0 m</b>rekord <span id="rekord">0</span><br><span id="seil"></span></div>
+    <div class="rechts">fails <span id="fails">0</span><br>körper im turm <span id="koerper">0</span></div>
+  </div>
+  <button type="button" id="zielhud" hidden><span id="zielzahl"></span><span class="balken"><i id="zielfuell"></i></span></button>
+  <button type="button" id="menuknopf">Menü</button>
+  <form class="deck" id="vorhang">
+    <div class="karte">
+      <h1>STAPEL</h1>
+      <div class="datum">Turm vom <span id="tagname"></span></div>
+      <p class="regel">Ziehen, loslassen, springen. Der Boden ist tödlich.<br>Wer stirbt, bleibt liegen. <em>Für alle.</em><br>Jeder Fail baut den Weg nach oben.</p>
+      <p class="klein" id="lebenzeile"></p>
+      <button type="button" class="text" id="zielaufzeile" hidden></button>
+      <div id="angemeldet" hidden>
+        <p class="regel">angemeldet als <em id="kontoname"></em> <span class="badge" id="supbadge" hidden>Supporter</span></p>
+        <button type="submit" id="losknopf">Los</button>
+        <button type="button" class="leise" id="abmelden">Abmelden</button>
+      </div>
+      <p class="klein" id="refhinweis" hidden>Du wurdest eingeladen. Erstelle ein Konto, dann zählt die Einladung.</p>
+      <div id="anmeldung">
+        <input id="benutzer" maxlength="20" placeholder="KroxenStudios-Konto" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <input id="passwort" type="password" placeholder="Passwort" autocomplete="current-password">
+        <div id="meldung" class="meldung" hidden></div>
+        <button type="button" id="login">Anmelden</button>
+        <button type="button" class="leise" id="neukonto">Konto erstellen</button>
+        <button type="button" class="leise" id="gast">Als Gast spielen (Körper nur bei dir)</button>
+      </div>
+    </div>
+    <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener">About KroxenStudios</a><a href="datenschutz.html">Datenschutz</a></div>
+  </form>
+  <div class="deck" id="code" hidden>
+    <div class="karte">
+      <h1>CODE</h1>
+      <p class="regel">Dein Wiederherstellungscode. Ohne ihn ist das Konto bei vergessenem Passwort weg.</p>
+      <div class="codebox" id="codetext"></div>
+      <button type="button" id="codeok">Gespeichert</button>
+    </div>
+  </div>
+  <div class="deck" id="zieldeck" hidden>
+    <div class="karte">
+      <h1 id="zieltitel">WOCHENZIEL</h1>
+      <div id="punkte"></div>
+      <p class="regel" id="zielinfo"></p>
+      <p class="regel" id="zielich"></p>
+      <div id="einladung" hidden>
+        <p class="klein">Wer sich über deinen Link ein neues Konto erstellt, macht dich sofort zum Supporter (Abzeichen im Spiel, dazu 1000 Coins für Junkwing, bis zu 20 Mal). Gleiches Netzwerk zählt nicht.</p>
+        <input id="einladungslink" type="text" readonly>
+        <button type="button" id="linkkopieren">Link kopieren</button>
+      </div>
+      <button type="button" id="zielzu">Zurück</button>
+    </div>
+  </div>
+  <div class="deck" id="ziel" hidden>
+    <div class="karte">
+      <h1>OBEN</h1>
+      <p class="regel" id="zielwerte"></p>
+      <button id="teilen">Teilen</button>
+      <button class="leise" id="weiter">Weiter rumhüpfen</button>
+    </div>
+  </div>
+  <div id="dev" hidden>dev: b = 150 bots, t = nächste fahne, x = tag zurücksetzen</div>
+</div>
+<script src="sim.js"></script>
+<script src="config.js"></script>
+<script src="konto.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
