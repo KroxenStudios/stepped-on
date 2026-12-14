@@ -149,7 +149,7 @@
   }
 
   function aufstehen() {
-    var fa = S.fahneUnter(turm, f.y);
+    var fa = letzteFahne;
     f = S.figur(fa.x, fa.y + R + 1);
     totSeit = -1;
   }
@@ -167,7 +167,7 @@
       piep(660, 0.09, 'sine', 0.06, 880);
     }
     if (s.art === 'fahne' || s.art === 'krone') {
-      var fa = S.fahneUnter(turm, f.y);
+      var fa = letzteFahne;
       if (fa.y > letzteFahne.y) {
         letzteFahne = fa;
         var nr = turm.fahnen.indexOf(fa);
