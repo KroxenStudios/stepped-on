@@ -30,7 +30,7 @@
     try { localStorage.setItem(schluessel, JSON.stringify(stand)); } catch (e) {}
   }
 
-  var f = S.figur(W / 2, R), uhr = 0, kamY = 0, wackel = 0, letzteFahne = turm.fahnen[0], spielt = false, laeuft = 0;
+  var f = S.figur(W / 2, R), uhr = 0, kamY = 0, wackel = 0, letzteFahne = turm.fahnen[Math.min(stand.fahne | 0, turm.fahnen.length - 1)] || turm.fahnen[0], spielt = false, laeuft = 0;
   var zieh = null, splitter = [], meldungen = [], totSeit = -1;
   var px = 1, sichtH = 600, dpr = 1;
 
@@ -167,10 +167,13 @@
       piep(660, 0.09, 'sine', 0.06, 880);
     }
     if (s.art === 'fahne' || s.art === 'krone') {
-      var fa = letzteFahne;
-      if (fa.y > letzteFahne.y) {
+      var fa = null;
+      turm.fahnen.forEach(function (q) { if (Math.abs(q.y - s.y1) < 1.5) fa = q; });
+      if (fa && fa.y > letzteFahne.y) {
         letzteFahne = fa;
         var nr = turm.fahnen.indexOf(fa);
+        stand.fahne = nr;
+        sichern();
         melde('Fahne ' + nr + ' von ' + (turm.fahnen.length - 1), '#ffe066');
         [523, 659, 784].forEach(function (q, i) { setTimeout(function () { piep(q, 0.18, 'triangle', 0.07); }, i * 70); });
       }
