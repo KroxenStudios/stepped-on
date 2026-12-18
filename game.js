@@ -76,7 +76,15 @@
     return [(e.clientX - r.left) * k, kamY + (r.bottom - e.clientY) * k];
   }
 
+  var BREMSZEIT = 0.25, druck = { an: false, los: -9, landung: -9 };
+  function gebremst() { return druck.an || uhr - druck.los <= BREMSZEIT; }
+  function druckEnde() { if (druck.an) { druck.an = false; druck.los = uhr; } }
+  window.addEventListener('pointerup', druckEnde);
+  window.addEventListener('pointercancel', druckEnde);
+  window.addEventListener('blur', druckEnde);
   leinwand.addEventListener('pointerdown', function (e) {
+    druck.an = true;
+    if (f.roll && uhr - druck.landung <= BREMSZEIT) f.roll.n = 1;
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
     if (!spielt || f.tot || f.flug || zuschauen) return;
     leinwand.setPointerCapture(e.pointerId);
@@ -280,6 +288,15 @@
   });
   function nachLandung(e) {
     var s = f.steht;
+    druck.landung = uhr;
+    if (zieh && !zieh.sprung) {
+      zieh.sprung = true;
+      if (Math.hypot(zieh.bx - zieh.ax, zieh.by - zieh.ay) < 12) { zieh.ax = zieh.bx; zieh.ay = zieh.by; }
+    }
+    if (f.bremse && e.landung > 0.12) {
+      for (var n = 0; n < 8; n++) splitter.push({ x: f.x + (n - 3.5) * 3, y: f.y - R, vx: (n - 3.5) * 28, vy: 25, t: uhr, h: -1, gr: 2.5 });
+      piep(190, 0.06, 'square', 0.05, 120);
+    }
     if (s.art !== 'boden' && s.art !== 'start') { hochgekommen(s); neueMarke(); kettenTreffer(s); }
     Effekte.landen(uhr, e.landung);
     if (e.landung > 0.24) {
@@ -330,6 +347,7 @@
       if (uhr - totSeit > 0.6) aufstehen();
       return;
     }
+    f.bremse = gebremst();
     var e = S.schritt(turm, f, dt, uhr);
     if (!e) return;
     if (e.ding) sonderbar(e.ding);
