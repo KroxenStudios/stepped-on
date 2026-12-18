@@ -118,7 +118,9 @@ var Stapel = (function () {
 
     var wandernd = inBewegung(feste, dornen, letzte, zufall(tagesSaat(tag) ^ 0x5eed));
 
-    return { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: kopf, wandernd: wandernd };
+    var dinge = seltenes(feste, dornen, kopf, zufall(tagesSaat(tag) ^ 0xf11be4));
+
+    return { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: kopf, wandernd: wandernd, dinge: dinge };
   }
 
   function inBewegung(feste, dornen, letzte, r) {
@@ -149,6 +151,100 @@ var Stapel = (function () {
       liste.push(b);
     });
     return liste;
+  }
+
+  function ruhig(b, dornen) {
+    return (b.art === 'stein' || b.art === 'fahne') && !dornen.some(function (d) { return !d.wand && d.y0 === b.y1 && d.x0 >= b.x0 - 0.1 && d.x1 <= b.x1 + 0.1; });
+  }
+
+  function luftig(feste, dornen, x, y, rand) {
+    var frei = function (b) {
+      var h = b.heim || b, qx = b.weg_x || 0, qy = b.weg_y || 0;
+      var nx = Math.max(h.x0 - qx, Math.min(x, h.x1 + qx)), ny = Math.max(h.y0 - qy, Math.min(y, h.y1 + qy));
+      return Math.hypot(x - nx, y - ny) > rand;
+    };
+    return feste.every(frei) && dornen.every(frei);
+  }
+
+  function seltenes(feste, dornen, kopf, r) {
+    var liste = [], sockel = feste.filter(function (b) { return ruhig(b, dornen); });
+    var aus = function (l) { return l[Math.floor(r() * l.length)]; };
+    var zwischen = function (von, bis) { return sockel.filter(function (b) { return b.y1 >= von && b.y1 < bis; }); };
+
+    [[380, 900], [1600, 2400], [2900, 3600]].forEach(function (band) {
+      var start = zwischen(band[0], band[1]);
+      for (var n = 0; n < 12 && start.length; n++) {
+        var besetzt = function (q) { return liste.some(function (k) { return k.ziel === q || k.sockel === q; }); };
+        var p = aus(start), hin = zwischen(p.y1 + 500, Math.min(p.y1 + 1400, kopf - 300)).filter(function (q) { return !besetzt(q); });
+        if (besetzt(p)) continue;
+        if (!hin.length) continue;
+        var x = p.x0 + 14 + r() * Math.max(0, p.x1 - p.x0 - 28);
+        liste.push({ art: 'kanone', x: x, y: p.y1 + 11, r: 12, ziel: aus(hin), sockel: p, ab: 0 });
+        return;
+      }
+    });
+
+    var haufen = function (art, von, bis, anzahl, radius, rand) {
+      for (var n = 0; n < 60; n++) {
+        var mx = 70 + r() * (W - 140), my = von + r() * (bis - von), teile = [];
+        for (var i = 0; i < anzahl * 3 && teile.length < anzahl; i++) {
+          var x = mx + (r() - 0.5) * 130, y = my + (r() - 0.5) * 90;
+          if (x < 30 || x > W - 30 || !luftig(feste, dornen, x, y, rand)) continue;
+          if (teile.concat(liste).some(function (o) { return Math.hypot(o.x - x, o.y - y) < 46; })) continue;
+          teile.push({ art: art, x: x, y: y, r: radius, ab: 0 });
+        }
+        if (teile.length === anzahl) { liste.push.apply(liste, teile); return; }
+      }
+    };
+    haufen('pilz', 500, 1500, 3, 11, 34);
+    haufen('pilz', 2000, 3000, 3, 11, 34);
+    haufen('pilz', 3300, 4300, 3, 11, 34);
+    haufen('stern', 700, 1900, 1, 9, 30);
+    haufen('stern', 2600, 4200, 1, 9, 30);
+    return liste;
+  }
+
+  function fliegt(f, dt, uhr) {
+    var fl = f.flug;
+    fl.t += dt;
+    if (fl.t < fl.zuend) return { flug: 'laedt' };
+    var erst = !fl.los;
+    fl.los = true;
+    var p = Math.min(1, (fl.t - fl.zuend) / fl.dauer), s = p * p * (3 - 2 * p), z = fl.ziel;
+    var tx = (z.x0 + z.x1) / 2, ty = z.y1 + R + 34;
+    f.x = fl.x0 + (tx - fl.x0) * s;
+    f.y = fl.y0 + (ty - fl.y0) * (1 - (1 - p) * (1 - p));
+    f.ang += dt * 14;
+    if (p >= 1) { f.flug = null; f.vx = 0; f.vy = 0; f.luft = 0; return { flug: 'aus', hoch: ty - fl.y0 }; }
+    return { flug: erst ? 'knall' : 'fliegt' };
+  }
+
+  function beruehrt(turm, f, uhr, ergebnis) {
+    for (var i = 0; i < turm.dinge.length; i++) {
+      var d = turm.dinge[i];
+      if (uhr < d.ab) continue;
+      var dx = f.x - d.x, dy = f.y - d.y, nah = R + d.r;
+      if (dx * dx + dy * dy >= nah * nah) continue;
+      if (d.art === 'kanone') {
+        d.ab = uhr + 8;
+        f.steht = null; f.roll = null; f.seil = null; f.vx = f.vy = 0;
+        f.x = d.x; f.y = d.y;
+        f.flug = { t: 0, zuend: 0.7, dauer: 0.9 + (d.ziel.y1 - d.y) / 1700, x0: d.x, y0: d.y, ziel: d.ziel };
+      } else if (d.art === 'pilz') {
+        var l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+        d.ab = uhr + 0.18;
+        f.x = d.x + ux * nah; f.y = d.y + uy * nah;
+        f.vx = ux * 340 * T;
+        f.vy = Math.max(uy * 340 * T, 250 * T);
+        f.steht = null; f.roll = null; f.seil = null;
+      } else {
+        d.ab = uhr + 30;
+        f.mond = uhr + 12;
+        f.doppelAb = uhr;
+      }
+      ergebnis.ding = d;
+      return;
+    }
   }
 
   function bewege(turm, sek) {
@@ -201,7 +297,7 @@ var Stapel = (function () {
   }
 
   function figur(x, y) {
-    return { x: x, y: y, vx: 0, vy: 0, steht: null, tot: false, luft: 0, broesel: null, seil: null, ladungen: regeln.seil.ladungen, bereit: 0, roll: null, ang: 0, doppelAb: 0 };
+    return { x: x, y: y, vx: 0, vy: 0, steht: null, tot: false, luft: 0, broesel: null, seil: null, ladungen: regeln.seil.ladungen, bereit: 0, roll: null, ang: 0, doppelAb: 0, flug: null, mond: 0 };
   }
 
   function stoss(f, b, ergebnis) {
@@ -295,6 +391,7 @@ var Stapel = (function () {
 
   function schritt(turm, f, dt, uhr) {
     if (f.tot) return null;
+    if (f.flug) return fliegt(f, dt, uhr);
     var ergebnis = {};
     mitnehmen(f);
     if (f.roll && !f.steht) f.roll = null;
@@ -329,7 +426,7 @@ var Stapel = (function () {
       }
     }
     if (!f.steht) {
-      f.vy -= G * dt;
+      f.vy -= G * dt * (uhr < f.mond ? 0.45 : 1);
       f.luft += dt;
     }
     f.x += f.vx * dt;
@@ -389,6 +486,9 @@ var Stapel = (function () {
       if (!drauf) f.steht = null;
       else f.y = s.y1 + R;
     }
+
+    beruehrt(turm, f, uhr, ergebnis);
+    if (f.flug) return ergebnis;
 
     for (var k = 0; k < turm.dornen.length; k++) {
       var d = turm.dornen[k];

@@ -78,7 +78,7 @@
 
   leinwand.addEventListener('pointerdown', function (e) {
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
-    if (!spielt || f.tot || zuschauen) return;
+    if (!spielt || f.tot || f.flug || zuschauen) return;
     leinwand.setPointerCapture(e.pointerId);
     zieh = { ax: e.clientX, ay: e.clientY, bx: e.clientX, by: e.clientY, t: performance.now(), sprung: !!f.steht };
   });
@@ -166,7 +166,79 @@
     totSeit = -1;
   }
 
-  var serie = 0, gipfel = 0;
+  var serie = 0, gipfel = 0, klingel = 0, klingelBis = 0;
+  function funken(x, y, farbton, n, tempo) {
+    for (var i = 0; i < n; i++) {
+      var w = Math.random() * Math.PI * 2, v = tempo * (0.4 + Math.random());
+      splitter.push({ x: x, y: y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: uhr, h: farbton, gr: 2 + Math.random() * 3 });
+    }
+  }
+  function sonderbar(d) {
+    if (d.art === 'kanone') {
+      melde(T_('KANONE!'), '#ff9f43');
+      [0, 1, 2, 3, 4].forEach(function (i) { setTimeout(function () { piep(300 + i * 140, 0.09, 'square', 0.06); }, i * 130); });
+    } else if (d.art === 'pilz') {
+      klingel = uhr < klingelBis ? klingel + 1 : 1;
+      klingelBis = uhr + 2.5;
+      wackel = Math.min(9, 3 + klingel);
+      var hz = 880 * Math.pow(2, Math.min(klingel, 14) / 12);
+      piep(hz, 0.16, 'square', 0.06, hz * 1.02);
+      piep(hz * 1.5, 0.22, 'sine', 0.05);
+      funken(d.x, d.y, 320, 12, 110);
+      if (klingel > 1) melde('x' + klingel, '#ff7ad9');
+    } else {
+      melde(T_('Mondschwerkraft!'), '#bfe3ff');
+      funken(d.x, d.y, 52, 18, 90);
+      [784, 988, 1175, 1568].forEach(function (q, i) { setTimeout(function () { piep(q, 0.25, 'sine', 0.06); }, i * 90); });
+    }
+  }
+  function flugStand(e) {
+    if (e.flug === 'knall') { knall(); wackel = 14; funken(f.x, f.y, 30, 30, 220); }
+    else if (e.flug === 'fliegt' && Math.random() < 0.5) splitter.push({ x: f.x + (Math.random() - 0.5) * 8, y: f.y - 8, vx: (Math.random() - 0.5) * 40, vy: -60, t: uhr, h: 20 + Math.random() * 30, gr: 3 });
+    else if (e.flug === 'aus') {
+      melde(T_('+{0} m', Math.round(e.hoch / 20)), '#ffe066');
+      piep(1320, 0.4, 'triangle', 0.08, 1760);
+    }
+  }
+  function dingeMalen(unten, oben) {
+    turm.dinge.forEach(function (d) {
+      if (d.y < unten || d.y > oben) return;
+      var p = welt2bild(d.x, d.y), rad = d.r * px, da = uhr >= d.ab;
+      g.save();
+      g.translate(p[0], p[1]);
+      if (d.art === 'kanone') {
+        var voll = f.flug && !f.flug.los && Math.abs(f.x - d.x) < 1;
+        if (voll) g.translate((Math.random() - 0.5) * 3 * dpr, (Math.random() - 0.5) * 3 * dpr);
+        var z = d.ziel, w = Math.atan2((z.x0 + z.x1) / 2 - d.x, Math.max(120, z.y1 - d.y));
+        g.rotate(w);
+        g.fillStyle = voll && Math.floor(uhr * 12) % 2 ? '#ff6b3d' : '#4a4d63';
+        rundeck(-rad * 0.75, -rad * 1.5, rad * 1.5, rad * 2.2, rad * 0.35);
+        g.fill();
+        g.fillStyle = '#ffd34d';
+        g.fillRect(-rad * 0.9, -rad * 1.6, rad * 1.8, rad * 0.35);
+        g.rotate(-w);
+        g.fillStyle = '#2b2b3a';
+        g.beginPath(); g.arc(0, rad * 0.55, rad * 0.62, 0, Math.PI * 2); g.fill();
+      } else if (d.art === 'pilz') {
+        var puls = da ? 1 : 1.35;
+        g.fillStyle = da ? '#e8439b' : '#fff';
+        g.beginPath(); g.arc(0, 0, rad * puls, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#ffd34d'; g.lineWidth = 2.5 * dpr; g.stroke();
+        g.fillStyle = da ? '#fff' : '#e8439b';
+        g.beginPath(); g.arc(0, 0, rad * 0.4, 0, Math.PI * 2); g.fill();
+      } else if (da) {
+        g.rotate(uhr * 1.6);
+        g.fillStyle = '#ffe066';
+        g.beginPath();
+        for (var i = 0; i < 10; i++) {
+          var a = i * Math.PI / 5, q = i % 2 ? rad * 0.5 : rad * 1.25;
+          g.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+        }
+        g.fill();
+      }
+      g.restore();
+    });
+  }
   function hochgekommen(s) {
     if (s.y1 > gipfel + 8) {
       serie++;
@@ -235,9 +307,14 @@
     }
     var e = S.schritt(turm, f, dt, uhr);
     if (!e) return;
+    if (e.ding) sonderbar(e.ding);
+    if (e.flug) { flugStand(e); hochMerken(); return; }
     if (e.tod) { sterben(e); return; }
     if (e.landung !== undefined && f.steht) nachLandung(e);
     if (e.prall > 120) piep(90 + Math.random() * 30, 0.05, 'square', 0.04);
+    hochMerken();
+  }
+  function hochMerken() {
     var m = f.y / 20;
     if (m > stand.rekord) stand.rekord = m;
   }
@@ -422,6 +499,8 @@
       });
     }
 
+    dingeMalen(unten, oben);
+
     var sr = S.regeln.seil;
     if (!zuschauen && !f.tot && sr.an && !f.steht && !f.seil && f.ladungen > 0 && uhr >= f.bereit && f.y >= sr.minHoehe) {
       var fp = welt2bild(f.x, f.y);
@@ -437,7 +516,7 @@
       g.fillStyle = '#fff'; g.beginPath(); g.arc(s2[0], s2[1], 3 * dpr, 0, Math.PI * 2); g.fill();
     }
 
-    if (!f.tot && !zuschauen) block(f.x, f.y, ich.farbe, 1, 1, false, 1, f.ang, ich.supporter);
+    if (!f.tot && !zuschauen && !(f.flug && !f.flug.los)) block(f.x, f.y, ich.farbe, 1, 1, false, 1, f.ang, ich.supporter);
 
     splitter = splitter.filter(function (s) { return uhr - s.t < 1.2; });
     splitter.forEach(function (s) {
@@ -464,7 +543,9 @@
   var anzeige = { hoehe: document.getElementById('hoehe'), rekord: document.getElementById('rekord'), fails: document.getElementById('fails'), koerper: document.getElementById('koerper'), seil: document.getElementById('seil') };
   function hud() {
     var wen = zuschauen ? Live.ziel() : f;
-    var nr = turm.fahnen.indexOf(letzteFahne) + 1, nah = turm.fahnen[nr];
+    var nr = turm.fahnen.indexOf(letzteFahne) + 1;
+    while (turm.fahnen[nr] && turm.fahnen[nr].y < f.y) nr++;
+    var nah = turm.fahnen[nr];
     el('naechste').textContent = zuschauen || !nah ? '' : T_('noch {0} m bis Fahne {1}', Math.max(1, Math.ceil((nah.y - f.y) / 20)), nr);
     anzeige.hoehe.textContent = Math.max(0, Math.floor((wen ? wen.y : 0) / 20)) + ' m';
     var zl = Live.zahlen();
