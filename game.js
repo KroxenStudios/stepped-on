@@ -143,6 +143,7 @@
 
   function sterben(e) {
     knall();
+    Effekte.aus();
     wackel = 9;
     totSeit = uhr;
     for (var i = 0; i < 26; i++) {
@@ -173,7 +174,16 @@
       splitter.push({ x: x, y: y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, t: uhr, h: farbton, gr: 2 + Math.random() * 3 });
     }
   }
+  var feuerText = ['Feuer!', 'Doppelfeuer!', 'INFERNO!'];
+  function kettenTreffer(was) {
+    var neu = Effekte.treffer(was, uhr);
+    if (!neu) return;
+    melde(T_(feuerText[neu - 1]), neu === 3 ? '#7fd8ff' : '#ff9f43');
+    piep(180 * neu, 0.35, 'sawtooth', 0.06, 420 * neu);
+    wackel = Math.max(wackel, 2 + neu * 2);
+  }
   function sonderbar(d) {
+    if (d.art === 'pilz') kettenTreffer(d);
     if (d.art === 'kanone') {
       melde(T_('KANONE!'), '#ff9f43');
       [0, 1, 2, 3, 4].forEach(function (i) { setTimeout(function () { piep(300 + i * 140, 0.09, 'square', 0.06); }, i * 130); });
@@ -196,6 +206,7 @@
     if (e.flug === 'knall') { knall(); wackel = 14; funken(f.x, f.y, 30, 30, 220); }
     else if (e.flug === 'fliegt' && Math.random() < 0.5) splitter.push({ x: f.x + (Math.random() - 0.5) * 8, y: f.y - 8, vx: (Math.random() - 0.5) * 40, vy: -60, t: uhr, h: 20 + Math.random() * 30, gr: 3 });
     else if (e.flug === 'aus') {
+      Effekte.feier(f.x, f.y, uhr, 50, '255,170,60');
       melde(T_('+{0} m', Math.round(e.hoch / 20)), '#ffe066');
       piep(1320, 0.4, 'triangle', 0.08, 1760);
     }
@@ -258,7 +269,8 @@
   }
   function nachLandung(e) {
     var s = f.steht;
-    if (s.art !== 'boden' && s.art !== 'start') { hochgekommen(s); neueMarke(); }
+    if (s.art !== 'boden' && s.art !== 'start') { hochgekommen(s); neueMarke(); kettenTreffer(s); }
+    Effekte.landen(uhr, e.landung);
     if (e.landung > 0.24) {
       piep(140, 0.07, 'triangle', 0.09);
       for (var i = 0; i < 6; i++) splitter.push({ x: f.x + (Math.random() - 0.5) * 14, y: f.y - R, vx: (Math.random() - 0.5) * 80, vy: 30 + Math.random() * 40, t: uhr, h: -1, gr: 2 });
@@ -277,6 +289,7 @@
         var nr = turm.fahnen.indexOf(fa);
         stand.fahne = nr;
         sichern();
+        Effekte.feier(fa.x, fa.y + 30, uhr, 40);
         melde(T_('Fahne {0} von {1}', nr, turm.fahnen.length - 1), '#ffe066');
         [523, 659, 784].forEach(function (q, i) { setTimeout(function () { piep(q, 0.18, 'triangle', 0.07); }, i * 70); });
       }
@@ -284,6 +297,7 @@
     if (s.art === 'krone' && !stand.oben) {
       stand.oben = { ms: performance.now() - laeuft, fails: stand.fails, benutzt: stand.benutzt };
       sichern();
+      Effekte.feier(f.x, f.y + 10, uhr, 120);
       [523, 659, 784, 1046, 1318].forEach(function (q, i) { setTimeout(function () { piep(q, 0.3, 'square', 0.05); }, i * 110); });
       setTimeout(zielBild, 900);
     }
@@ -308,7 +322,7 @@
     var e = S.schritt(turm, f, dt, uhr);
     if (!e) return;
     if (e.ding) sonderbar(e.ding);
-    if (e.flug) { flugStand(e); hochMerken(); return; }
+    if (e.flug) { Effekte.halten(uhr); flugStand(e); hochMerken(); return; }
     if (e.tod) { sterben(e); return; }
     if (e.landung !== undefined && f.steht) nachLandung(e);
     if (e.prall > 120) piep(90 + Math.random() * 30, 0.05, 'square', 0.04);
@@ -507,7 +521,7 @@
       g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = dpr; g.setLineDash([4 * dpr, 6 * dpr]);
       g.beginPath(); g.arc(fp[0], fp[1], sr.reichweite * px, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     }
-    Live.male({ g: g, px: px, dpr: dpr, breite: B, welt: welt2bild, block: block }, zuschauen ? null : f);
+    Live.male({ g: g, px: px, dpr: dpr, breite: B, welt: welt2bild, block: block, flamme: function (l) { Effekte.flammen(g, welt2bild(l.x, l.y), R * px * 0.94, 0, 1, l.p.f, uhr); } }, zuschauen ? null : f);
 
     if (f.seil && !f.tot && !zuschauen) {
       var s1 = welt2bild(f.x, f.y), s2 = welt2bild(f.seil.ax, f.seil.ay);
@@ -516,7 +530,8 @@
       g.fillStyle = '#fff'; g.beginPath(); g.arc(s2[0], s2[1], 3 * dpr, 0, Math.PI * 2); g.fill();
     }
 
-    if (!f.tot && !zuschauen && !(f.flug && !f.flug.los)) block(f.x, f.y, ich.farbe, 1, 1, false, 1, f.ang, ich.supporter);
+    var buehne = { g: g, px: px, dpr: dpr, R: R, welt: welt2bild, block: block };
+    if (!f.tot && !zuschauen && !(f.flug && !f.flug.los)) Effekte.figur(buehne, f, ich.farbe, ich.supporter, uhr);
 
     splitter = splitter.filter(function (s) { return uhr - s.t < 1.2; });
     splitter.forEach(function (s) {
@@ -525,6 +540,7 @@
       g.fillRect(p[0], p[1], s.gr * dpr, s.gr * dpr);
     });
 
+    Effekte.vorne(buehne, zuschauen ? null : f, uhr, B, H);
     g.restore();
 
     g.textAlign = 'center';
@@ -665,6 +681,7 @@
     farbe: function () { return ich.farbe; },
     darfSenden: function () { return !gast && !!Konto.name() && gestartet; },
     figur: function () { return zuschauen ? null : f; },
+    feuer: function () { return Effekte.stufe(uhr); },
     tod: function () { setTimeout(netz.holen, 1500); },
     melde: function (t) { melde(t, '#ffb08a'); },
     zeile: chatZeigen

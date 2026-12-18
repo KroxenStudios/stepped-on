@@ -78,7 +78,7 @@ var Live = (function () {
     if (sendUhr < 0.09 || !ich || !opt.darfSenden()) return;
     var f = opt.figur(), m;
     if (!f) m = { t: 'p', weg: 1 };
-    else m = { t: 'p', x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10, a: Math.round((f.ang || 0) * 10) / 10, k: f.seil ? [Math.round(f.seil.ax), Math.round(f.seil.ay)] : null, d: f.tot ? 1 : 0 };
+    else m = { t: 'p', x: Math.round(f.x * 10) / 10, y: Math.round(f.y * 10) / 10, a: Math.round((f.ang || 0) * 10) / 10, k: f.seil ? [Math.round(f.seil.ax), Math.round(f.seil.ay)] : null, d: f.tot ? 1 : 0, f: opt.feuer() };
     var roh = JSON.stringify(m);
     if (roh === zuletzt) return;
     zuletzt = roh; sendUhr = 0;
@@ -133,6 +133,7 @@ var Live = (function () {
         g.strokeStyle = 'rgba(217,199,160,0.55)'; g.lineWidth = 1.5 * z.dpr;
         g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(k[0], k[1]); g.stroke();
       }
+      if (!l.p.d && l.p.f) z.flamme(l);
       if (!l.p.d) z.block(l.x, l.y, l.h, 1, 1, false, 0.72, l.a, l.s);
       if (l.n) {
         g.font = (7 * z.px) + 'px ui-sans-serif, system-ui, sans-serif';
