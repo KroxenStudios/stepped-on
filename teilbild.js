@@ -43,9 +43,9 @@ var Teilbild = (function () {
 
     g.textAlign = 'center';
     g.fillStyle = '#fff'; g.font = 'bold 84px ui-sans-serif, system-ui, sans-serif';
-    g.fillText('STAPEL', B / 2, 92);
+    g.fillText('STEPPED ON', B / 2, 92, B - 60);
     g.font = '36px ui-sans-serif, system-ui, sans-serif'; g.fillStyle = '#ffe066';
-    g.fillText(d.zeile.replace(/^STAPEL /, ''), B / 2, 150, B - 60);
+    g.fillText(d.zeile.replace(/^STEPPED ON /, ''), B / 2, 150, B - 60);
     g.fillStyle = '#aab'; g.font = '32px ui-sans-serif, system-ui, sans-serif';
     g.fillText(d.adresse.replace(/^https?:\/\//, ''), B / 2, H - 44, B - 60);
     return { bild: c, eigene: meine.length };
@@ -54,7 +54,7 @@ var Teilbild = (function () {
   function teilen(d, melde) {
     var text = d.zeile + '\n' + d.adresse;
     male(d).bild.toBlob(function (blob) {
-      var datei = blob && typeof File === 'function' ? new File([blob], 'stapel.png', { type: 'image/png' }) : null;
+      var datei = blob && typeof File === 'function' ? new File([blob], 'stepped-on.png', { type: 'image/png' }) : null;
       if (datei && navigator.canShare && navigator.canShare({ files: [datei] })) {
         navigator.share({ files: [datei], text: text }).catch(function () {});
         return;
@@ -62,7 +62,7 @@ var Teilbild = (function () {
       if (blob) {
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'stapel.png';
+        a.download = 'stepped-on.png';
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
       }

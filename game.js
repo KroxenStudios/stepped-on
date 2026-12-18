@@ -636,8 +636,8 @@
     var o = stand.oben;
     var d = TAG.split('-');
     var tg = d[2] + '.' + d[1] + '.';
-    if (o) return T_('STAPEL {0} | oben in {1} | {2} Fails | {3}x auf anderen gelandet', tg, zeit(o.ms), o.fails, o.benutzt);
-    return T_('STAPEL {0} | {1} m | {2} Fails', tg, Math.floor(stand.rekord), stand.fails);
+    if (o) return T_('STEPPED ON {0} | oben in {1} | {2} Fails | {3}x auf anderen gelandet', tg, zeit(o.ms), o.fails, o.benutzt);
+    return T_('STEPPED ON {0} | {1} m | {2} Fails', tg, Math.floor(stand.rekord), stand.fails);
   }
 
   function zielBild() {
@@ -989,7 +989,7 @@
   if (/^https?:$/.test(location.protocol) && ['localhost', '127.0.0.1'].indexOf(location.hostname) < 0) {
     var zaehl = new Image();
     zaehl.referrerPolicy = 'no-referrer';
-    zaehl.src = 'https://kroxenstudios.goatcounter.com/count?p=' + encodeURIComponent('/stapel') + '&t=Stapel&rnd=' + Math.random().toString(36).slice(2);
+    zaehl.src = 'https://kroxenstudios.goatcounter.com/count?p=' + encodeURIComponent('/stapel') + '&t=Stepped%20On&rnd=' + Math.random().toString(36).slice(2);
   }
 
   requestAnimationFrame(bild);
