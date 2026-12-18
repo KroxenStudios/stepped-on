@@ -48,6 +48,8 @@ var Sprache = (function () {
     'fails': 'fails',
     'körper im turm': 'bodies in tower',
     'seil': 'rope',
+    'doppelsprung bereit': 'double jump ready',
+    'doppelsprung in {0} s': 'double jump in {0} s',
     'Supporter': 'Supporter',
     'Fahne {0} von {1}': 'Flag {0} of {1}',
     'seil leer, erst wieder landen': 'rope empty, land first',
