@@ -297,7 +297,7 @@ var Stapel = (function () {
   }
 
   function figur(x, y) {
-    return { x: x, y: y, vx: 0, vy: 0, steht: null, tot: false, luft: 0, broesel: null, seil: null, ladungen: regeln.seil.ladungen, bereit: 0, roll: null, ang: 0, doppelAb: 0, flug: null, mond: 0 };
+    return { x: x, y: y, vx: 0, vy: 0, steht: null, tot: false, luft: 0, broesel: null, seil: null, ladungen: regeln.seil.ladungen, bereit: 0, roll: null, ang: 0, doppelAb: 0, flug: null, mond: 0, bremse: false };
   }
 
   function stoss(f, b, ergebnis) {
@@ -473,7 +473,7 @@ var Stapel = (function () {
       if (neu) {
         ergebnis.landung = f.luft; f.luft = 0;
         var av = Math.abs(vh);
-        if (av >= 60) {
+        if (av >= 60 && !f.bremse) {
           var viertel = Math.PI / 2;
           f.roll = { dir: vh > 0 ? 1 : -1, n: av < 200 ? 1 : av < 400 ? 2 : 3, t: 0, x0: f.x, ang0: Math.round(f.ang / viertel) * viertel };
           f.ang = f.roll.ang0;
