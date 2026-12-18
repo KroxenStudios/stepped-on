@@ -3,6 +3,7 @@ var Stapel = (function () {
 
   var regeln = {
     seil: { an: true, reichweite: 170, ladungen: 3, abkling: 0.35, einholen: 20, minHoehe: 0 },
+    doppel: { an: true, abkling: 10 },
     koerperLeben: 2 * 3600e3
   };
 
@@ -114,7 +115,68 @@ var Stapel = (function () {
       wy += lang;
     }
 
-    return { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: kopf };
+    var wandernd = inBewegung(feste, dornen, letzte, zufall(tagesSaat(tag) ^ 0x5eed));
+
+    return { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: kopf, wandernd: wandernd };
+  }
+
+  function inBewegung(feste, dornen, letzte, r) {
+    var liste = [], quer = r() < 0.5;
+    feste.forEach(function (b) {
+      if (b.art !== 'stein' || b === letzte || b.y1 < 230 || r() > 0.45) return;
+      if (dornen.some(function (d) { return !d.wand && d.y0 === b.y1 && d.x0 >= b.x0 - 0.1 && d.x1 <= b.x1 + 0.1; })) return;
+      var platz = Math.min(b.x0 - 22, W - 22 - b.x1);
+      if (platz < 0) return;
+      var senkrecht = !quer, weit;
+      quer = !quer;
+      if (senkrecht) weit = 18 + r() * 14;
+      else {
+        feste.forEach(function (o) {
+          if (o === b || o.art === 'boden' || o.art === 'start' || Math.abs(o.y1 - b.y1) >= 44) return;
+          platz = Math.min(platz, Math.max(o.x0 - b.x1, b.x0 - o.x1) - 6);
+        });
+        weit = Math.min(platz, 34 + r() * 36);
+        if (weit < 16) return;
+      }
+      b.weg_x = senkrecht ? 0 : weit;
+      b.weg_y = senkrecht ? weit : 0;
+      b.takt = 3.6 + r() * 2.8;
+      b.versatz = r() * Math.PI * 2;
+      b.heim = { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 };
+      b.art = senkrecht ? 'lift' : 'gleiter';
+      b.dx = b.dy = 0;
+      liste.push(b);
+    });
+    return liste;
+  }
+
+  function bewege(turm, sek) {
+    for (var i = 0; i < turm.wandernd.length; i++) {
+      var b = turm.wandernd[i], w = Math.sin(sek / b.takt * Math.PI * 2 + b.versatz);
+      var x = b.heim.x0 + b.weg_x * w, y = b.heim.y0 + b.weg_y * w;
+      b.dx = x - b.x0; b.dy = y - b.y0;
+      b.x0 = x; b.y0 = y;
+      b.x1 = b.heim.x1 + b.weg_x * w; b.y1 = b.heim.y1 + b.weg_y * w;
+    }
+  }
+
+  function mitnehmen(f) {
+    var s = f.steht;
+    if (s && s.heim) {
+      f.x = Math.max(R, Math.min(W - R, f.x + s.dx));
+      f.y += s.dy;
+      if (f.roll) f.roll.x0 += s.dx;
+    }
+    if (f.seil && f.seil.box.heim) { f.seil.ax += f.seil.box.dx; f.seil.ay += f.seil.box.dy; }
+  }
+
+  function doppelsprung(f, a, uhr) {
+    var r = regeln.doppel;
+    if (!r.an || f.tot || f.steht || uhr < f.doppelAb) return false;
+    f.seil = null;
+    f.vx = a.vx; f.vy = a.vy; f.luft = 0;
+    f.doppelAb = uhr + r.abkling;
+    return true;
   }
 
   function koerperRechteck(k) {
@@ -138,7 +200,7 @@ var Stapel = (function () {
   }
 
   function figur(x, y) {
-    return { x: x, y: y, vx: 0, vy: 0, steht: null, tot: false, luft: 0, broesel: null, seil: null, ladungen: regeln.seil.ladungen, bereit: 0, roll: null, ang: 0 };
+    return { x: x, y: y, vx: 0, vy: 0, steht: null, tot: false, luft: 0, broesel: null, seil: null, ladungen: regeln.seil.ladungen, bereit: 0, roll: null, ang: 0, doppelAb: 0 };
   }
 
   function stoss(f, b, ergebnis) {
@@ -233,6 +295,7 @@ var Stapel = (function () {
   function schritt(turm, f, dt, uhr) {
     if (f.tot) return null;
     var ergebnis = {};
+    mitnehmen(f);
     if (f.roll && !f.steht) f.roll = null;
     if (f.roll) {
       var ro = f.roll, sb = f.steht;
@@ -318,7 +381,7 @@ var Stapel = (function () {
           f.ang = f.roll.ang0;
         }
       }
-      if (f.steht.art === 'broesel' && !f.steht.ab) f.steht.ab = uhr + 0.55;
+      if (f.steht.art === 'broesel' && !f.steht.ab) f.steht.ab = uhr + 1.55;
     } else if (f.steht) {
       var s = f.steht;
       var drauf = !s.weg && f.x + R * 0.6 > s.x0 && f.x - R * 0.6 < s.x1 && Math.abs(f.y - R - s.y1) < 1.5;
@@ -392,7 +455,7 @@ var Stapel = (function () {
     baueTurm: function (tag) { var t = baueTurm(tag); t.faecher = {}; return t; },
     neuerKoerper: neuerKoerper, sortiere: sortiere, figur: figur, schritt: schritt,
     regeln: regeln, regelnSetzen: regelnSetzen, seilWerfen: seilWerfen, seilLoesen: seilLoesen, aufraeumen: aufraeumen, restzeit: restzeit,
-    broeselUhr: broeselUhr, abschuss: abschuss, fahneUnter: fahneUnter, bots: bots, zoneVon: zoneVon, zufall: zufall
+    broeselUhr: broeselUhr, bewege: bewege, doppelsprung: doppelsprung, abschuss: abschuss, fahneUnter: fahneUnter, bots: bots, zoneVon: zoneVon, zufall: zufall
   };
 })();
 if (typeof module !== 'undefined') module.exports = Stapel;

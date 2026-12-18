@@ -105,6 +105,7 @@
     if (!z.sprung) {
       var kurz = Math.hypot(z.bx - z.ax, z.by - z.ay) < 12 && performance.now() - z.t < 450;
       if (kurz) seilTippen(e);
+      else nochmalSpringen(z);
       return;
     }
     if (!f.steht || f.roll) return;
@@ -116,11 +117,19 @@
     if (!laeuft) laeuft = performance.now() - stand.ms;
     netz.punkt();
   }
+  function nochmalSpringen(z) {
+    var s = W / leinwand.clientWidth;
+    var a = S.abschuss((z.ax - z.bx) * s, (z.by - z.ay) * s);
+    if (!a || f.steht) return;
+    if (!S.doppelsprung(f, a, uhr)) { melde(T_('doppelsprung in {0} s', Math.ceil(f.doppelAb - uhr)), '#ffb08a'); return; }
+    piep(520, 0.14, 'square', 0.05, 1100);
+    for (var i = 0; i < 10; i++) splitter.push({ x: f.x + (Math.random() - 0.5) * 16, y: f.y - R, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 60, t: uhr, h: -1, gr: 2.5 });
+  }
   leinwand.addEventListener('pointerup', loslassen);
   leinwand.addEventListener('pointercancel', function () { zieh = null; });
 
   function vorschau() {
-    if (!zieh || !f.steht) return null;
+    if (!zieh || (!f.steht && (zieh.sprung || uhr < f.doppelAb))) return null;
     var s = W / leinwand.clientWidth;
     var a = S.abschuss((zieh.ax - zieh.bx) * s, (zieh.by - zieh.ay) * s);
     if (!a) return null;
@@ -149,8 +158,9 @@
   }
 
   function aufstehen() {
-    var fa = letzteFahne;
+    var fa = letzteFahne, warten = f.doppelAb;
     f = S.figur(fa.x, fa.y + R + 1);
+    f.doppelAb = warten;
     totSeit = -1;
   }
 
@@ -189,8 +199,13 @@
   var versatz = 0;
   function jetztS() { return Date.now() + versatz; }
   var takt = 1 / 120, rest = 0, vorher = performance.now(), putzUhr = 0;
+  var wandUhr = 0;
   function rechne(dt) {
     uhr += dt;
+    wandUhr += dt;
+    var soll = jetztS() / 1000;
+    if (Math.abs(soll - wandUhr) > 0.25) wandUhr = soll;
+    S.bewege(turm, wandUhr);
     S.broeselUhr(turm, uhr);
     if (zuschauen) return;
     if (f.tot) {
@@ -310,11 +325,19 @@
       var a = welt2bild(b.x0, b.y1), bb = (b.x1 - b.x0) * px, hh = (b.y1 - b.y0) * px;
       var zx = 0;
       if (b.art === 'broesel' && b.ab) zx = (Math.random() - 0.5) * 2 * dpr;
-      g.fillStyle = b.art === 'krone' ? '#ffd34d' : (b.art === 'fahne' || b.art === 'start') ? '#e8e2d0' : b.art === 'broesel' ? '#a5875f' : b.art === 'boden' ? '#2b2b3a' : '#cfd3e6';
+      g.fillStyle = b.art === 'krone' ? '#ffd34d' : (b.art === 'fahne' || b.art === 'start') ? '#e8e2d0' : b.art === 'broesel' ? '#a5875f' : b.art === 'boden' ? '#2b2b3a' : b.heim ? '#7fd6e0' : '#cfd3e6';
       rundeck(a[0] + zx, a[1], bb, hh, Math.min(4 * px, hh / 2));
       g.fill();
       g.fillStyle = 'rgba(0,0,0,0.18)';
       g.fillRect(a[0] + zx, a[1] + hh * 0.6, bb, hh * 0.4);
+      if (b.heim) {
+        var cx = a[0] + bb / 2, cy = a[1] + hh / 2, q = 3 * px;
+        g.fillStyle = 'rgba(10,40,60,0.7)';
+        g.beginPath();
+        if (b.art === 'lift') { g.moveTo(cx - q, cy - px); g.lineTo(cx, cy - q - px); g.lineTo(cx + q, cy - px); g.moveTo(cx - q, cy + px); g.lineTo(cx, cy + q + px); g.lineTo(cx + q, cy + px); }
+        else { g.moveTo(cx - px, cy - q); g.lineTo(cx - q - 2 * px, cy); g.lineTo(cx - px, cy + q); g.moveTo(cx + px, cy - q); g.lineTo(cx + q + 2 * px, cy); g.lineTo(cx + px, cy + q); }
+        g.fill();
+      }
       if (b.art === 'broesel') {
         g.strokeStyle = 'rgba(60,40,20,0.6)'; g.lineWidth = dpr;
         g.beginPath(); g.moveTo(a[0] + bb * 0.3, a[1]); g.lineTo(a[0] + bb * 0.4, a[1] + hh); g.moveTo(a[0] + bb * 0.7, a[1]); g.lineTo(a[0] + bb * 0.62, a[1] + hh); g.stroke();
@@ -422,6 +445,8 @@
     var wen = zuschauen ? Live.ziel() : f;
     anzeige.hoehe.textContent = Math.max(0, Math.floor((wen ? wen.y : 0) / 20)) + ' m';
     var zl = Live.zahlen();
+    var rest = Math.ceil(f.doppelAb - uhr);
+    el('doppel').textContent = zuschauen || !S.regeln.doppel.an ? '' : rest > 0 ? T_('doppelsprung in {0} s', rest) : T_('doppelsprung bereit');
     el('liveleiste').textContent = [zl.spielen ? T_('{0} live', zl.spielen) : '', zl.schauen ? T_('{0} schauen zu', zl.schauen) : ''].filter(Boolean).join(' · ');
     el('zuname').textContent = !zuschauen ? '' : wen ? T_('Du schaust {0} zu', wen.n) : T_('niemand da zum zuschauen');
     anzeige.rekord.textContent = Math.floor(stand.rekord) + ' / ' + Math.floor(turm.kopf / 20) + ' m';
