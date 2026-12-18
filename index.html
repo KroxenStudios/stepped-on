@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Stapel</title>
+<title>Stepped On</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0c0c14; color: #eef; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
   #buehne { position: relative; height: 100%; max-width: 60vh; margin: 0 auto; }
@@ -16,6 +16,7 @@
   .deck[hidden] { display: none; }
   .karte { width: min(320px, 86%); text-align: center; }
   h1 { font-size: 54px; letter-spacing: 4px; margin: 0 0 4px; }
+  h1.name { font-size: 42px; letter-spacing: 2px; white-space: nowrap; }
   .datum { opacity: .6; font-size: 13px; margin-bottom: 18px; }
   .regel { line-height: 1.5; margin: 0 0 22px; }
   .regel em { font-style: normal; color: #ffe066; }
@@ -58,6 +59,7 @@
   #zuleiste button { width: auto; padding: 8px 12px; background: rgba(8,8,16,.7); color: #eef; }
   @media (max-height: 760px) {
     h1 { font-size: 34px; }
+    h1.name { font-size: 28px; }
     .datum { margin-bottom: 6px; }
     .regel { margin-bottom: 8px; line-height: 1.35; }
     .karte input, .karte button { padding: 8px 12px; }
@@ -86,7 +88,7 @@
   <div id="zuleiste" hidden><button type="button" id="zurueckblaettern">&lt;</button><span id="zuname"></span><button type="button" id="vorblaettern">&gt;</button><button type="button" id="zuende">Aufhören</button></div>
   <form class="deck" id="vorhang">
     <div class="karte">
-      <h1>STAPEL</h1>
+      <h1 class="name">STEPPED ON</h1>
       <div class="datum">Turm vom <span id="tagname"></span></div>
       <p class="regel">Ziehen, loslassen, springen. Der Boden ist tödlich.<br>Wer stirbt, bleibt liegen. <em>Für alle.</em><br>Jeder Fail baut den Weg nach oben.</p>
       <p class="klein" id="lebenzeile"></p>
