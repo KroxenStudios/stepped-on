@@ -44,6 +44,26 @@
   #menuknopf { position: absolute; top: 62px; right: 12px; width: auto; background: rgba(8,8,16,.55); color: #eef; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 8px; }
   .meldung { color: #ff8a8a; font-size: 13px; margin: 0 0 10px; }
   .codebox { font-family: ui-monospace, monospace; font-size: 18px; letter-spacing: 1px; background: #1d1d2c; border-radius: 10px; padding: 14px; margin-bottom: 14px; word-break: break-all; user-select: all; }
+  #liveleiste { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); font-size: 12px; opacity: .7; white-space: nowrap; pointer-events: none; }
+  #chatknopf { position: absolute; bottom: 14px; right: 12px; width: auto; background: rgba(8,8,16,.55); color: #eef; font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 8px; }
+  #chatform { position: absolute; bottom: 56px; left: 12px; right: 12px; display: flex; gap: 6px; }
+  #chatform[hidden], #zuleiste[hidden], #chatlog[hidden] { display: none; }
+  #chatform input { margin: 0; text-align: left; }
+  #chatform button { width: auto; }
+  #chatlog { position: absolute; bottom: 104px; left: 12px; max-width: 75%; font-size: 12px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+  #chatlog p { margin: 2px 0; overflow-wrap: anywhere; }
+  #zuleiste { position: absolute; bottom: 14px; left: 12px; display: flex; gap: 6px; align-items: center; font-size: 12px; }
+  #zuleiste button { width: auto; padding: 8px 12px; background: rgba(8,8,16,.7); color: #eef; }
+  @media (max-height: 760px) {
+    h1 { font-size: 34px; }
+    .datum { margin-bottom: 6px; }
+    .regel { margin-bottom: 8px; line-height: 1.35; }
+    .karte input, .karte button { padding: 8px 12px; }
+    .karte input { margin-bottom: 6px; }
+    .karte button.leise { margin-top: 5px; }
+    .karte button.text { padding: 2px; margin-bottom: 4px; }
+    .fuss { bottom: 6px; font-size: 11px; }
+  }
   #dev { position: absolute; bottom: 8px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
 </style>
 </head>
@@ -56,6 +76,11 @@
   </div>
   <button type="button" id="zielhud" hidden><span id="zielzahl"></span><span class="balken"><i id="zielfuell"></i></span></button>
   <button type="button" id="menuknopf">Menü</button>
+  <div id="liveleiste"></div>
+  <div id="chatlog" hidden></div>
+  <form id="chatform" hidden><input id="chattext" maxlength="100" placeholder="Nachricht, Enter sendet" autocomplete="off"><button type="submit">Senden</button></form>
+  <button type="button" id="chatknopf">Chat</button>
+  <div id="zuleiste" hidden><button type="button" id="zurueckblaettern">&lt;</button><span id="zuname"></span><button type="button" id="vorblaettern">&gt;</button><button type="button" id="zuende">Aufhören</button></div>
   <form class="deck" id="vorhang">
     <div class="karte">
       <h1>STAPEL</h1>
@@ -76,9 +101,24 @@
         <button type="button" id="login">Anmelden</button>
         <button type="button" class="leise" id="neukonto">Konto erstellen</button>
         <button type="button" class="leise" id="gast">Als Gast spielen (Körper nur bei dir)</button>
+        <button type="button" class="text" id="vergessen">Passwort vergessen?</button>
       </div>
+      <button type="button" class="leise" id="zuschauen">Zuschauen</button>
+      <button type="button" class="leise" id="standteilen" hidden>Stand teilen</button>
     </div>
-    <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener">About KroxenStudios</a><a href="datenschutz.html">Datenschutz</a></div>
+    <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener">About KroxenStudios</a><a href="datenschutz.html">Datenschutz</a><a href="#" id="sprachknopf">English</a></div>
+  </form>
+  <form class="deck" id="reset" hidden>
+    <div class="karte">
+      <h1>ZURÜCKSETZEN</h1>
+      <p class="regel">Name, Wiederherstellungscode und neues Passwort. Danach bekommst du einen neuen Code.</p>
+      <input id="rname" maxlength="20" placeholder="KroxenStudios-Konto" autocapitalize="none" spellcheck="false">
+      <input id="rcode" placeholder="Code aus der Registrierung" autocomplete="off" spellcheck="false">
+      <input id="rpw" type="password" placeholder="Neues Passwort" autocomplete="new-password">
+      <div id="rmeldung" class="meldung" hidden></div>
+      <button type="submit" id="rlos">Passwort setzen</button>
+      <button type="button" class="leise" id="rzu">Zurück</button>
+    </div>
   </form>
   <div class="deck" id="code" hidden>
     <div class="karte">
@@ -112,6 +152,9 @@
   </div>
   <div id="dev" hidden>dev: b = 150 bots, t = nächste fahne, x = tag zurücksetzen</div>
 </div>
+<script src="sprache.js"></script>
+<script src="live.js"></script>
+<script src="teilbild.js"></script>
 <script src="sim.js"></script>
 <script src="config.js"></script>
 <script src="konto.js"></script>

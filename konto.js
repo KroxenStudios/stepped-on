@@ -23,7 +23,7 @@ var Konto = (function () {
     gesperrt: 'Das Konto ist gesperrt.',
     netz: 'Server gerade nicht erreichbar.'
   };
-  function fehlerText(code) { return TEXTE[code] || 'Das hat nicht geklappt (' + code + ').'; }
+  function fehlerText(code) { return TEXTE[code] ? Sprache.t(TEXTE[code]) : Sprache.t('Das hat nicht geklappt ({0}).', code); }
 
   function anfrage(basis, methode, pfad, body, token) {
     var h = {};
@@ -56,6 +56,9 @@ var Konto = (function () {
   function registrieren(name, pw) {
     var werber = lies(REF) || undefined;
     return schluessel(pw, name).then(function (key) { return anfrage(KONTEN, 'POST', '/register', { username: name, key: key, ref: werber }); }).then(function (d) { speichern(d); weg(REF); return d; });
+  }
+  function wiederherstellen(name, code, pw) {
+    return schluessel(pw, name).then(function (key) { return anfrage(KONTEN, 'POST', '/recover', { username: name, recovery: code, newKey: key }); }).then(function (d) { speichern(d); return d; });
   }
   function abmelden() {
     var t = lies(TOK);
@@ -91,7 +94,7 @@ var Konto = (function () {
     supporter: function () { return supporter; },
     eingeladen: function () { return !!lies(REF) && !lies(TOK); },
     einladungsCode: einladungsCode,
-    anmelden: anmelden, registrieren: registrieren, abmelden: abmelden, pruefen: pruefen,
+    anmelden: anmelden, registrieren: registrieren, wiederherstellen: wiederherstellen, abmelden: abmelden, pruefen: pruefen,
     sitzung: sitzungHolen, fehlerText: fehlerText
   };
 })();

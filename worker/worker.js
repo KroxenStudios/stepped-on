@@ -1,0 +1,175 @@
+import { Raum as Zimmer } from './raum.js';
+
+const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'content-type': 'application/json' };
+const TAGFORM = /^\d{4}-\d{2}-\d{2}$/;
+
+function antwort(daten, status) {
+  return new Response(JSON.stringify(daten), { status: status || 200, headers: KOPF });
+}
+
+const NAME = /^[a-z0-9_-]{3,20}$/;
+const enc = new TextEncoder();
+const b64u = u8 => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const ausB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function zeichen(geheim) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(geheim), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return k;
+}
+
+async function pruefeSignatur(geheim, text, sigB64) {
+  if (!geheim) return false;
+  try {
+    const k = await zeichen(geheim);
+    return await crypto.subtle.verify('HMAC', k, ausB64u(sigB64), enc.encode(text));
+  } catch { return false; }
+}
+
+async function signiere(geheim, text) {
+  const k = await zeichen(geheim);
+  return b64u(new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(text))));
+}
+
+async function ticketLesen(env, roh) {
+  const teile = String(roh || '').split('.');
+  if (teile.length !== 2 || teile[0].length > 600) return null;
+  if (!(await pruefeSignatur(env.SSO_STAPEL, teile[0], teile[1]))) return null;
+  let t;
+  try { t = JSON.parse(new TextDecoder().decode(ausB64u(teile[0]))); } catch { return null; }
+  if (t.z !== 'stapel' || !(t.e > Date.now()) || !NAME.test(String(t.k))) return null;
+  return t;
+}
+
+async function ausweis(env, roh) {
+  const teile = String(roh || '').split('.');
+  if (teile.length !== 2 || !(await pruefeSignatur(env.SITZUNG_GEHEIM, teile[0], teile[1]))) return null;
+  try {
+    const s = JSON.parse(new TextDecoder().decode(ausB64u(teile[0])));
+    return s.e > Date.now() && NAME.test(String(s.k)) ? s : null;
+  } catch { return null; }
+}
+
+async function sitzungLesen(env, req) {
+  const m = /^Bearer (.+)$/.exec(req.headers.get('authorization') || '');
+  return m ? ausweis(env, m[1]) : null;
+}
+
+export class Raum extends Zimmer {
+  constructor(state, env) { super(state, env, ausweis); }
+}
+
+const WOCHE0 = Date.UTC(2026, 11, 7);
+
+function zielZeitraum(env, jetzt) {
+  const tage = Math.max(1, +env.ZIEL_TAGE || 7), laenge = tage * 86400000;
+  const nr = Math.floor((jetzt - WOCHE0) / laenge);
+  return { nr, start: WOCHE0 + nr * laenge, ende: WOCHE0 + (nr + 1) * laenge, ziel: Math.max(1, +env.ZIEL_ANZAHL || 250) };
+}
+
+async function zielStand(env, konto, jetzt) {
+  const z = zielZeitraum(env, jetzt);
+  const n = await env.DB.prepare('select count(*) as c from ziel where periode = ?1').bind(z.nr).first();
+  let platz = 0;
+  if (konto) {
+    const m = await env.DB.prepare('select t from ziel where periode = ?1 and konto = ?2').bind(z.nr, konto).first();
+    if (m) {
+      const v = await env.DB.prepare('select count(*) as c from ziel where periode = ?1 and (t < ?2 or (t = ?2 and konto <= ?3))').bind(z.nr, m.t, konto).first();
+      platz = v ? v.c : 0;
+    }
+  }
+  return { anzahl: n ? n.c : 0, ziel: z.ziel, start: z.start, ende: z.ende, platz };
+}
+
+async function punktGeben(env, konto, jetzt) {
+  const z = zielZeitraum(env, jetzt);
+  await env.DB.prepare('insert or ignore into ziel (periode, konto, t) values (?1, ?2, ?3)').bind(z.nr, konto, jetzt).run();
+}
+
+function lebenMs(env) {
+  const v = env.KOERPER_LEBEN_MS === undefined ? 7200000 : +env.KOERPER_LEBEN_MS;
+  return v >= 0 ? v : 7200000;
+}
+
+function regelnAusEnv(env) {
+  try { return env.REGELN ? JSON.parse(env.REGELN) : {}; } catch { return {}; }
+}
+
+async function aufraeumen(env, jetzt) {
+  const leben = lebenMs(env);
+  if (leben > 0) await env.DB.prepare('delete from koerper where t < ?1').bind(jetzt - leben * 2).run();
+  await env.DB.prepare('delete from ziel where t < ?1').bind(jetzt - 56 * 86400000).run();
+}
+
+export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(aufraeumen(env, Date.now()));
+  },
+
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: KOPF });
+    const url = new URL(req.url);
+
+    if (url.pathname === '/raum') {
+      const tag = url.searchParams.get('tag') || '', nr = Math.min(4, Math.max(0, url.searchParams.get('nr') | 0));
+      if (!TAGFORM.test(tag)) return antwort({ fehler: 'tag' }, 400);
+      return env.RAUM.get(env.RAUM.idFromName(tag + '#' + nr)).fetch(req);
+    }
+
+    if (url.pathname === '/turm' && req.method === 'GET') {
+      const tag = url.searchParams.get('tag') || '';
+      if (!TAGFORM.test(tag)) return antwort({ fehler: 'tag' }, 400);
+      const jetzt = Date.now(), leben = lebenMs(env);
+      const grenze = leben > 0 ? jetzt - leben : 0;
+      const seit = Math.max(grenze, +url.searchParams.get('seit') || 0);
+      const frisch = await env.DB.prepare('select x, y, n, h, t, s from koerper where tag = ?1 and t > ?2 order by t desc limit 400').bind(tag, seit).all();
+      let liste = frisch.results;
+      if (!+url.searchParams.get('seit')) {
+        const quer = await env.DB.prepare('select x, y, n, h, t, s from koerper where tag = ?1 and t > ?2 order by random() limit 800').bind(tag, grenze).all();
+        const da = new Set(liste.map(k => k.t + ':' + k.n + ':' + k.x));
+        liste = liste.concat(quer.results.filter(k => !da.has(k.t + ':' + k.n + ':' + k.x)));
+      }
+      return antwort({ koerper: liste, leben, jetzt, regeln: regelnAusEnv(env) });
+    }
+
+    if (url.pathname === '/ziel' && req.method === 'GET') {
+      const s = await sitzungLesen(env, req);
+      return antwort(await zielStand(env, s ? s.k : null, Date.now()));
+    }
+
+    if (url.pathname === '/punkt' && req.method === 'POST') {
+      const s = await sitzungLesen(env, req);
+      if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
+      await punktGeben(env, s.k, Date.now());
+      return antwort(await zielStand(env, s.k, Date.now()));
+    }
+
+    if (url.pathname === '/sso' && req.method === 'POST') {
+      let b;
+      try { b = await req.json(); } catch { return antwort({ fehler: 'json' }, 400); }
+      if (!env.SSO_STAPEL || !env.SITZUNG_GEHEIM) return antwort({ fehler: 'nicht_verfuegbar' }, 503);
+      const t = await ticketLesen(env, b.ticket);
+      if (!t || t.c === 0) return antwort({ fehler: 'ticket_ungueltig' }, 401);
+      const nutz = b64u(enc.encode(JSON.stringify({ k: t.k, u: String(t.u || t.k).slice(0, 20), w: t.w ? 1 : 0, e: Date.now() + 12 * 3600e3 })));
+      return antwort({ sitzung: nutz + '.' + await signiere(env.SITZUNG_GEHEIM, nutz), name: String(t.u || t.k).slice(0, 20), supporter: !!t.w });
+    }
+
+    if (url.pathname === '/tod' && req.method === 'POST') {
+      const s = await sitzungLesen(env, req);
+      if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
+      let k;
+      try { k = await req.json(); } catch { return antwort({ fehler: 'json' }, 400); }
+      if (!TAGFORM.test(k.tag || '') || !isFinite(k.x) || !isFinite(k.y) || k.x < 0 || k.x > 360 || k.y < -50 || k.y > 6000) return antwort({ fehler: 'werte' }, 400);
+      const jetzt = Date.now();
+      const viele = await env.DB.prepare('select count(*) as c from koerper where wer = ?1 and t > ?2').bind(s.k, jetzt - 60000).first();
+      if (viele && viele.c > 40) return antwort({ fehler: 'langsam' }, 429);
+      await env.DB.prepare('insert into koerper (tag, x, y, n, h, t, wer, s) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
+        .bind(k.tag, Math.round(k.x * 10) / 10, Math.round(k.y * 10) / 10, s.u, Math.round(+k.h || 0) % 360, jetzt, s.k, s.w ? 1 : 0).run();
+      await punktGeben(env, s.k, jetzt);
+      const leben = lebenMs(env);
+      if (leben > 0 && Math.random() < 0.05) await env.DB.prepare('delete from koerper where t < ?1').bind(jetzt - leben * 2).run();
+      return antwort({ ok: true });
+    }
+
+    return antwort({ fehler: 'weg' }, 404);
+  }
+};

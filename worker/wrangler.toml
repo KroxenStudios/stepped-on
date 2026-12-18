@@ -1,0 +1,32 @@
+name = "stapel-turm"
+main = "worker.js"
+account_id = "1257cacf8a4707d19d974b379edda27e"
+workers_dev = true
+preview_urls = false
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+ZIEL_ANZAHL = "250"
+ZIEL_TAGE = "7"
+KOERPER_LEBEN_MS = "7200000"
+REGELN = '{"seil":{"an":true,"reichweite":170,"ladungen":3,"abkling":0.35,"einholen":20,"minHoehe":0}}'
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stapel"
+database_id = "fad80ab9-21e2-4fce-8159-e29275571036"
+
+[[durable_objects.bindings]]
+name = "RAUM"
+class_name = "Raum"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Raum"]
