@@ -38,7 +38,7 @@ export class Raum {
     const s = m.s ? await this.ausweis(this.env, m.s) : null;
     a.rein = true;
     a.k = s ? s.k : null;
-    a.n = s ? s.u : null;
+    a.n = s ? s.u : 'gast ' + a.id.slice(0, 3);
     a.s = s && s.w ? 1 : 0;
     a.h = Math.round(zahl(m.h, 0, 359));
     if (a.k) for (const x of this.andere(ws)) if (this.wer(x).k === a.k) x.close(4002, 'doppelt');
@@ -55,10 +55,8 @@ export class Raum {
     const a = this.wer(ws);
     if (!a || !m) return;
     if (m.t === 'hallo') { if (!a.rein) await this.hallo(ws, a, m); return; }
-    if (!a.rein || !a.k) {
-      if (m.t === 'chat') ws.send('{"t":"chatNurKonto"}');
-      return;
-    }
+    if (!a.rein) return;
+    if (m.t === 'chat' && !a.k) { ws.send('{"t":"chatNurKonto"}'); return; }
     const jetzt = Date.now();
     if (m.t === 'p') {
       if (jetzt - (a.pt || 0) < LUECKE_P && !m.d) return;

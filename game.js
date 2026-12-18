@@ -521,7 +521,7 @@
       g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = dpr; g.setLineDash([4 * dpr, 6 * dpr]);
       g.beginPath(); g.arc(fp[0], fp[1], sr.reichweite * px, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     }
-    Live.male({ g: g, px: px, dpr: dpr, breite: B, welt: welt2bild, block: block, flamme: function (l) { Effekte.flammen(g, welt2bild(l.x, l.y), R * px * 0.94, 0, 1, l.p.f, uhr); } }, zuschauen ? null : f);
+    Live.male({ g: g, px: px, dpr: dpr, breite: B, hoehe: H, welt: welt2bild, block: block, flamme: function (l) { Effekte.flammen(g, welt2bild(l.x, l.y), R * px * 0.94, 0, 1, l.p.f, uhr); } }, zuschauen ? null : f);
 
     if (f.seil && !f.tot && !zuschauen) {
       var s1 = welt2bild(f.x, f.y), s2 = welt2bild(f.seil.ax, f.seil.ay);
@@ -679,7 +679,7 @@
     api: API, tag: TAG,
     sitzung: function () { return gast || !Konto.name() ? Promise.resolve(null) : Konto.sitzung().catch(function () { return null; }); },
     farbe: function () { return ich.farbe; },
-    darfSenden: function () { return !gast && !!Konto.name() && gestartet; },
+    darfSenden: function () { return gestartet || zuschauen; },
     figur: function () { return zuschauen ? null : f; },
     feuer: function () { return Effekte.stufe(uhr); },
     tod: function () { setTimeout(netz.holen, 1500); },
