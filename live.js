@@ -20,7 +20,7 @@ var Live = (function () {
     };
     w.onclose = function (e) {
       if (ws !== w) return;
-      ws = null; leute = {}; zuletzt = '';
+      ws = null; leute = {}; zuletzt = ''; ich = '';
       if (e.code === 4002) return;
       if (e.code === 4001 && nr < 4) { nr++; an(); return; }
       wecker = setTimeout(an, warte);
@@ -31,7 +31,7 @@ var Live = (function () {
   function ab() {
     clearTimeout(wecker);
     var w = ws;
-    ws = null; leute = {}; zuletzt = '';
+    ws = null; leute = {}; zuletzt = ''; ich = '';
     if (w) w.close(1000);
   }
 
@@ -126,8 +126,19 @@ var Live = (function () {
   function male(z, eigene) {
     var g = z.g, jetzt = Date.now();
     g.textAlign = 'center';
+    var oben = 0, unten = 0;
     sichtbare().forEach(function (l) {
       var p = z.welt(l.x, l.y);
+      if (p[1] < 0 || p[1] > z.hoehe) {
+        var hoch = p[1] < 0, stapel = hoch ? oben++ : unten++;
+        if (stapel > 2) return;
+        g.font = (8 * z.px) + 'px ui-sans-serif, system-ui, sans-serif';
+        g.fillStyle = 'hsl(' + l.h + ',80%,70%)';
+        var rx = Math.max(40 * z.px, Math.min(z.breite - 40 * z.px, p[0]));
+        var ry = hoch ? (150 + stapel * 11) * z.px : z.hoehe - (48 + stapel * 11) * z.px;
+        g.fillText((hoch ? '\u25b2 ' : '\u25bc ') + l.n + ' ' + Math.max(0, Math.floor(l.y / 20)) + ' m', rx, ry);
+        return;
+      }
       if (l.p.k && !l.p.d) {
         var k = z.welt(l.p.k[0], l.p.k[1]);
         g.strokeStyle = 'rgba(217,199,160,0.55)'; g.lineWidth = 1.5 * z.dpr;
