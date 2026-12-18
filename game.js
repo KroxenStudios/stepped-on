@@ -267,6 +267,17 @@
     melde(T_('{0} m, neuer Rekord', n * 10), '#9ef7b0');
     [660, 990].forEach(function (q, i) { setTimeout(function () { piep(q, 0.14, 'square', 0.05); }, i * 80); });
   }
+  function nochmalVonFahne() {
+    if (!spielt || zuschauen || f.tot) return;
+    aufstehen();
+    zieh = null;
+    Effekte.aus();
+    piep(500, 0.09, 'triangle', 0.06, 250);
+  }
+  document.getElementById('retry').addEventListener('click', function (e) { e.currentTarget.blur(); nochmalVonFahne(); });
+  window.addEventListener('keydown', function (e) {
+    if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT' && el('vorhang').hidden) nochmalVonFahne();
+  });
   function nachLandung(e) {
     var s = f.steht;
     if (s.art !== 'boden' && s.art !== 'start') { hochgekommen(s); neueMarke(); kettenTreffer(s); }
@@ -673,6 +684,7 @@
     zuschauen = an;
     zieh = null;
     el('zuleiste').hidden = !an;
+    el('retry').hidden = an;
     if (an) f.seil = null;
   }
   var liveAn = {

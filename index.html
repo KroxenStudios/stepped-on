@@ -46,6 +46,8 @@
   .codebox { font-family: ui-monospace, monospace; font-size: 18px; letter-spacing: 1px; background: #1d1d2c; border-radius: 10px; padding: 14px; margin-bottom: 14px; word-break: break-all; user-select: all; }
   #liveleiste { position: absolute; top: 62px; left: 50%; transform: translateX(-50%); font-size: 12px; opacity: .7; white-space: nowrap; pointer-events: none; }
   #chatknopf { position: absolute; bottom: 14px; right: 12px; width: auto; background: rgba(8,8,16,.55); color: #eef; font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 8px; }
+  #retry[hidden] { display: none; }
+  #retry { position: absolute; bottom: 14px; left: 12px; width: auto; background: rgba(8,8,16,.55); color: #eef; font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 8px; }
   #chatform { position: absolute; bottom: 56px; left: 12px; right: 12px; display: flex; gap: 6px; }
   #chatform[hidden], #zuleiste[hidden], #chatlog[hidden] { display: none; }
   #chatform input { margin: 0; text-align: left; }
@@ -64,7 +66,7 @@
     .karte button.text { padding: 2px; margin-bottom: 4px; }
     .fuss { bottom: 6px; font-size: 11px; }
   }
-  #dev { position: absolute; bottom: 8px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
+  #dev { position: absolute; bottom: 52px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
 </style>
 </head>
 <body>
@@ -80,6 +82,7 @@
   <div id="chatlog" hidden></div>
   <form id="chatform" hidden><input id="chattext" maxlength="100" placeholder="Nachricht, Enter sendet" autocomplete="off"><button type="submit">Senden</button></form>
   <button type="button" id="chatknopf">Chat</button>
+  <button type="button" id="retry" title="R">&#8634; Retry</button>
   <div id="zuleiste" hidden><button type="button" id="zurueckblaettern">&lt;</button><span id="zuname"></span><button type="button" id="vorblaettern">&gt;</button><button type="button" id="zuende">Aufhören</button></div>
   <form class="deck" id="vorhang">
     <div class="karte">
