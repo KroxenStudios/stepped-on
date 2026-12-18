@@ -55,13 +55,14 @@ var Stapel = (function () {
     dornen.push({ x0: 0, y0: 0, x1: W / 2 - 60, y1: 7 }, { x0: W / 2 + 60, y0: 0, x1: W, y1: 7 });
     fahnen.push({ x: W / 2, y: 0 });
 
-    var y = 0, mitte = W / 2, seite = r() < 0.5 ? -1 : 1, naechsteFahne = 420, fehl = 0, letzte = feste[0];
+    var y = 0, mitte = W / 2, seite = r() < 0.5 ? -1 : 1, naechsteFahne = 130, fehl = 0, letzte = feste[0];
     while (y < HOCH - 160) {
       var z = zoneVon(y);
-      var luecke = spanne(52, 78 + z * 9);
+      var sanft = Math.max(0, 1 - y / 600);
+      var luecke = spanne(52, 78 + z * 9) - sanft * 12;
       y += luecke;
       var fahne = y >= naechsteFahne;
-      var breit = fahne ? 120 : spanne(64 - z * 8, 104 - z * 14);
+      var breit = fahne ? 120 : spanne(64 - z * 8, 104 - z * 14) + sanft * 34;
       if (r() < 0.28) seite = -seite;
       var alt = mitte, gefunden = false;
       for (var versuch = 0; versuch < 14 && !gefunden; versuch++) {
@@ -76,10 +77,10 @@ var Stapel = (function () {
       if (fahne) {
         p.art = 'fahne';
         fahnen.push({ x: mitte, y: y });
-        naechsteFahne = y + spanne(380, 470);
+        naechsteFahne = y + (y < 500 ? spanne(150, 190) : y < 1500 ? spanne(250, 310) : spanne(380, 470));
       } else if (z >= 2 && r() < 0.3) {
         p.art = 'broesel';
-      } else if (r() < 0.22 + z * 0.12 && breit > 52) {
+      } else if (y > 320 && r() < 0.22 + z * 0.12 && breit > 52) {
         var frei = Math.max(28, breit * spanne(0.35, 0.55));
         if (r() < 0.5) dornen.push({ x0: p.x0, y0: y, x1: p.x1 - frei, y1: y + 7 });
         else dornen.push({ x0: p.x0 + frei, y0: y, x1: p.x1, y1: y + 7 });
@@ -87,7 +88,7 @@ var Stapel = (function () {
       feste.push(p);
       letzte = p;
 
-      if (r() < 0.18 + z * 0.1 && !fahne) {
+      if (y > 320 && r() < 0.18 + z * 0.1 && !fahne) {
         var gb = spanne(30, 46);
         var gx = mitte > W / 2 ? spanne(gb / 2 + 4, W / 2 - 60) : spanne(W / 2 + 60, W - gb / 2 - 4);
         var gy = y + spanne(-30, 30);
@@ -123,7 +124,7 @@ var Stapel = (function () {
   function inBewegung(feste, dornen, letzte, r) {
     var liste = [], quer = r() < 0.5;
     feste.forEach(function (b) {
-      if (b.art !== 'stein' || b === letzte || b.y1 < 230 || r() > 0.45) return;
+      if (b.art !== 'stein' || b === letzte || b.y1 < 450 || r() > 0.45) return;
       if (dornen.some(function (d) { return !d.wand && d.y0 === b.y1 && d.x0 >= b.x0 - 0.1 && d.x1 <= b.x1 + 0.1; })) return;
       var platz = Math.min(b.x0 - 22, W - 22 - b.x1);
       if (platz < 0) return;
