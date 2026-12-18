@@ -161,11 +161,32 @@
     var fa = letzteFahne, warten = f.doppelAb;
     f = S.figur(fa.x, fa.y + R + 1);
     f.doppelAb = warten;
+    serie = 0;
+    gipfel = fa.y;
     totSeit = -1;
   }
 
+  var serie = 0, gipfel = 0;
+  function hochgekommen(s) {
+    if (s.y1 > gipfel + 8) {
+      serie++;
+      gipfel = s.y1;
+      var ton_ = 440 * Math.pow(2, Math.min(serie, 24) / 12);
+      piep(ton_, 0.1, 'triangle', 0.07, ton_ * 1.5);
+      if (serie >= 3) melde(T_('{0}er Serie', serie), 'hsl(' + (40 + serie * 23) % 360 + ',90%,70%)');
+    } else if (s.y1 < gipfel - 40) { serie = 0; gipfel = s.y1; }
+  }
+  var marke = Math.floor(stand.rekord / 10);
+  function neueMarke() {
+    var n = Math.floor(stand.rekord / 10);
+    if (n <= marke) return;
+    marke = n;
+    melde(T_('{0} m, neuer Rekord', n * 10), '#9ef7b0');
+    [660, 990].forEach(function (q, i) { setTimeout(function () { piep(q, 0.14, 'square', 0.05); }, i * 80); });
+  }
   function nachLandung(e) {
     var s = f.steht;
+    if (s.art !== 'boden' && s.art !== 'start') { hochgekommen(s); neueMarke(); }
     if (e.landung > 0.24) {
       piep(140, 0.07, 'triangle', 0.09);
       for (var i = 0; i < 6; i++) splitter.push({ x: f.x + (Math.random() - 0.5) * 14, y: f.y - R, vx: (Math.random() - 0.5) * 80, vy: 30 + Math.random() * 40, t: uhr, h: -1, gr: 2 });
@@ -443,6 +464,8 @@
   var anzeige = { hoehe: document.getElementById('hoehe'), rekord: document.getElementById('rekord'), fails: document.getElementById('fails'), koerper: document.getElementById('koerper'), seil: document.getElementById('seil') };
   function hud() {
     var wen = zuschauen ? Live.ziel() : f;
+    var nr = turm.fahnen.indexOf(letzteFahne) + 1, nah = turm.fahnen[nr];
+    el('naechste').textContent = zuschauen || !nah ? '' : T_('noch {0} m bis Fahne {1}', Math.max(1, Math.ceil((nah.y - f.y) / 20)), nr);
     anzeige.hoehe.textContent = Math.max(0, Math.floor((wen ? wen.y : 0) / 20)) + ' m';
     var zl = Live.zahlen();
     var rest = Math.ceil(f.doppelAb - uhr);
