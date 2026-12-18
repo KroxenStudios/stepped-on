@@ -43,13 +43,14 @@
     <ul>
       <li><code>stapel:farbe</code>: die zufällig gewählte Farbe deines Blocks,</li>
       <li><code>stapel:JJJJ-MM-TT</code>: dein Stand für den jeweiligen Tagesturm (Rekord, Fails, deine Körper, Zeit bis oben),</li>
+      <li><code>stapel:sprache</code>: die gewählte Sprache, falls du sie umschaltest,</li>
       <li>mit Konto zusätzlich <code>krox-token</code> und <code>krox-user</code> (Anmeldung, werden beim Abmelden gelöscht).</li>
     </ul>
     <p>Diese Einträge verlassen dein Gerät nicht, abgesehen von der Anmeldung (Abschnitt 5). Du kannst sie jederzeit in den
       Browsereinstellungen löschen.</p>
 
     <h2>4. Spielen ohne Konto (Gast)</h2>
-    <p>Als Gast sendest du nichts an unseren Server außer dem, was für das Laden der Seite nötig ist (Abschnitt 7). Deine Körper
+    <p>Als Gast sendest du nichts an unseren Server außer dem, was für das Laden der Seite und die Live-Verbindung zum Zusehen nötig ist. Deine Körper
       bleiben lokal und sind nur für dich sichtbar. Du siehst die Körper anderer und den Stand des Wochenziels, zählst aber nicht mit.</p>
 
     <h2>5. Das KroxenStudios-Konto</h2>
@@ -79,6 +80,14 @@
       löschen wir sie früher.</p>
     <p>Rechtsgrundlage ist die Bereitstellung der von dir genutzten Spielfunktion (Art. 6 Abs. 1 lit. b DSGVO), für die
       Begrenzung gegen Missbrauch unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+    <h2>Live-Spiel, Zuschauen und Chat</h2>
+    <p>Beim Spielen und Zuschauen baut dein Browser eine dauerhafte Verbindung (WebSocket) zu unserem Server auf, damit du
+      andere live siehst. <b>Mit Konto</b> sehen alle anderen im selben Turm deinen Anzeigenamen, deine Blockfarbe, ob du
+      Supporter bist und laufend deine Position und dein Seil. <b>Chatnachrichten</b> (nur mit Konto) gehen an alle, die gerade
+      verbunden sind. Positionen und Nachrichten werden nicht in einer Datenbank gespeichert und sind nach dem Trennen weg.
+      <b>Als Gast</b> und als Zuschauer ohne Konto empfängst du nur, andere sehen lediglich, dass jemand mehr zuschaut.
+      Bitte schreib keine persönlichen Daten in den Chat.</p>
 
     <h2>7. Hosting</h2>
     <p>Stapel wird über Cloudflare Workers ausgeliefert, der Server und die Datenbank (Cloudflare D1) laufen ebenfalls dort. Dabei
