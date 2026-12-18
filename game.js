@@ -1,5 +1,5 @@
 (function () {
-  var S = Stapel, W = S.W, R = S.R;
+  var S = Stapel, W = S.W, R = S.R, T_ = Sprache.t, zuschauen = false;
   var leinwand = document.getElementById('welt'), g = leinwand.getContext('2d');
   var suche = new URLSearchParams(location.search);
   var DEV = suche.has('dev');
@@ -78,7 +78,7 @@
 
   leinwand.addEventListener('pointerdown', function (e) {
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
-    if (!spielt || f.tot) return;
+    if (!spielt || f.tot || zuschauen) return;
     leinwand.setPointerCapture(e.pointerId);
     zieh = { ax: e.clientX, ay: e.clientY, bx: e.clientX, by: e.clientY, t: performance.now(), sprung: !!f.steht };
   });
@@ -93,9 +93,9 @@
     }
     var p = weltPunkt(e), r = S.seilWerfen(turm, f, p[0], p[1], uhr);
     if (r.ok) { piep(420, 0.1, 'sawtooth', 0.04, 700); return; }
-    if (r.grund === 'leer') melde('seil leer, erst wieder landen', '#ffb08a');
-    else if (r.grund === 'weit') melde('zu weit weg', '#ffb08a');
-    else if (r.grund === 'zu_tief') melde('hier geht noch kein seil', '#ffb08a');
+    if (r.grund === 'leer') melde(T_('seil leer, erst wieder landen'), '#ffb08a');
+    else if (r.grund === 'weit') melde(T_('zu weit weg'), '#ffb08a');
+    else if (r.grund === 'zu_tief') melde(T_('hier geht noch kein seil'), '#ffb08a');
   }
 
   function loslassen(e) {
@@ -163,7 +163,7 @@
     if (s.art === 'koerper' && e.landung > 0.12) {
       var k = s.ref;
       stand.benutzt++;
-      melde(k.n === (ich.name || 'du') ? 'auf dir selbst gelandet' : 'danke ' + k.n, 'hsl(' + k.h + ',80%,70%)');
+      melde(k.n === (ich.name || 'du') ? T_('auf dir selbst gelandet') : T_('danke {0}', k.n), 'hsl(' + k.h + ',80%,70%)');
       piep(660, 0.09, 'sine', 0.06, 880);
     }
     if (s.art === 'fahne' || s.art === 'krone') {
@@ -174,7 +174,7 @@
         var nr = turm.fahnen.indexOf(fa);
         stand.fahne = nr;
         sichern();
-        melde('Fahne ' + nr + ' von ' + (turm.fahnen.length - 1), '#ffe066');
+        melde(T_('Fahne {0} von {1}', nr, turm.fahnen.length - 1), '#ffe066');
         [523, 659, 784].forEach(function (q, i) { setTimeout(function () { piep(q, 0.18, 'triangle', 0.07); }, i * 70); });
       }
     }
@@ -192,6 +192,7 @@
   function rechne(dt) {
     uhr += dt;
     S.broeselUhr(turm, uhr);
+    if (zuschauen) return;
     if (f.tot) {
       if (uhr - totSeit > 0.6) aufstehen();
       return;
@@ -300,7 +301,7 @@
       g.strokeStyle = 'rgba(255,224,102,0.5)'; g.setLineDash([6 * dpr, 6 * dpr]); g.lineWidth = dpr;
       g.beginPath(); g.moveTo(0, rq[1]); g.lineTo(B, rq[1]); g.stroke(); g.setLineDash([]);
       g.fillStyle = 'rgba(255,224,102,0.8)';
-      g.fillText('rekord', B - 44 * px, rq[1] - 3 * px);
+      g.fillText(T_('rekord'), B - 44 * px, rq[1] - 3 * px);
     }
 
     var unten = kamY - 40, oben = kamY + sichtH + 40;
@@ -378,19 +379,21 @@
     }
 
     var sr = S.regeln.seil;
-    if (!f.tot && sr.an && !f.steht && !f.seil && f.ladungen > 0 && uhr >= f.bereit && f.y >= sr.minHoehe) {
+    if (!zuschauen && !f.tot && sr.an && !f.steht && !f.seil && f.ladungen > 0 && uhr >= f.bereit && f.y >= sr.minHoehe) {
       var fp = welt2bild(f.x, f.y);
       g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = dpr; g.setLineDash([4 * dpr, 6 * dpr]);
       g.beginPath(); g.arc(fp[0], fp[1], sr.reichweite * px, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     }
-    if (f.seil && !f.tot) {
+    Live.male({ g: g, px: px, dpr: dpr, breite: B, welt: welt2bild, block: block }, zuschauen ? null : f);
+
+    if (f.seil && !f.tot && !zuschauen) {
       var s1 = welt2bild(f.x, f.y), s2 = welt2bild(f.seil.ax, f.seil.ay);
       g.strokeStyle = '#d9c7a0'; g.lineWidth = 2 * dpr;
       g.beginPath(); g.moveTo(s1[0], s1[1]); g.lineTo(s2[0], s2[1]); g.stroke();
       g.fillStyle = '#fff'; g.beginPath(); g.arc(s2[0], s2[1], 3 * dpr, 0, Math.PI * 2); g.fill();
     }
 
-    if (!f.tot) block(f.x, f.y, ich.farbe, 1, 1, false, 1, f.ang, ich.supporter);
+    if (!f.tot && !zuschauen) block(f.x, f.y, ich.farbe, 1, 1, false, 1, f.ang, ich.supporter);
 
     splitter = splitter.filter(function (s) { return uhr - s.t < 1.2; });
     splitter.forEach(function (s) {
@@ -416,12 +419,16 @@
 
   var anzeige = { hoehe: document.getElementById('hoehe'), rekord: document.getElementById('rekord'), fails: document.getElementById('fails'), koerper: document.getElementById('koerper'), seil: document.getElementById('seil') };
   function hud() {
-    anzeige.hoehe.textContent = Math.max(0, Math.floor(f.y / 20)) + ' m';
+    var wen = zuschauen ? Live.ziel() : f;
+    anzeige.hoehe.textContent = Math.max(0, Math.floor((wen ? wen.y : 0) / 20)) + ' m';
+    var zl = Live.zahlen();
+    el('liveleiste').textContent = [zl.spielen ? T_('{0} live', zl.spielen) : '', zl.schauen ? T_('{0} schauen zu', zl.schauen) : ''].filter(Boolean).join(' · ');
+    el('zuname').textContent = !zuschauen ? '' : wen ? T_('Du schaust {0} zu', wen.n) : T_('niemand da zum zuschauen');
     anzeige.rekord.textContent = Math.floor(stand.rekord) + ' / ' + Math.floor(turm.kopf / 20) + ' m';
     anzeige.fails.textContent = stand.fails;
     anzeige.koerper.textContent = turm.koerper.length;
     var sg = S.regeln.seil;
-    anzeige.seil.textContent = sg.an ? 'seil ' + f.ladungen + '/' + sg.ladungen : '';
+    anzeige.seil.textContent = sg.an && !zuschauen ? T_('seil') + ' ' + f.ladungen + '/' + sg.ladungen : '';
   }
 
   function bild(jetzt) {
@@ -432,13 +439,15 @@
       while (rest >= takt) { rechne(takt); rest -= takt; }
       if (laeuft && !stand.oben) stand.ms = performance.now() - laeuft;
     }
-    var ziel = f.y - sichtH * 0.38;
+    Live.takt(dt);
+    var wem = zuschauen ? Live.ziel() : f;
+    var ziel = wem ? wem.y - sichtH * 0.38 : kamY;
     kamY += (Math.max(-40, ziel) - kamY) * Math.min(1, dt * 7);
     wackel *= Math.pow(0.002, dt);
     if (!f.roll && f.ang) { var viertel = Math.PI / 2, ziel0 = Math.round(f.ang / viertel) * viertel; f.ang += (ziel0 - f.ang) * Math.min(1, dt * 12); }
     putzUhr += dt;
     if (putzUhr > 4) { putzUhr = 0; if (S.aufraeumen(turm, jetztS())) sichern(); }
-    if (!seilHinweis && spielt && !f.steht && !f.tot && S.regeln.seil.an && f.ladungen > 0) { seilHinweis = true; melde('tippe auf einen block: seil', '#d9c7a0'); }
+    if (!seilHinweis && spielt && !zuschauen && !f.steht && !f.tot && S.regeln.seil.an && f.ladungen > 0) { seilHinweis = true; melde(T_('tippe auf einen block: seil'), '#d9c7a0'); }
     male();
     hud();
     requestAnimationFrame(bild);
@@ -452,21 +461,23 @@
   function teiltext() {
     var o = stand.oben;
     var d = TAG.split('-');
-    if (o) return 'STAPEL ' + d[2] + '.' + d[1] + '. | oben in ' + zeit(o.ms) + ' | ' + o.fails + ' Fails | ' + o.benutzt + 'x auf anderen gelandet';
-    return 'STAPEL ' + d[2] + '.' + d[1] + '. | ' + Math.floor(stand.rekord) + ' m | ' + stand.fails + ' Fails';
+    var tg = d[2] + '.' + d[1] + '.';
+    if (o) return T_('STAPEL {0} | oben in {1} | {2} Fails | {3}x auf anderen gelandet', tg, zeit(o.ms), o.fails, o.benutzt);
+    return T_('STAPEL {0} | {1} m | {2} Fails', tg, Math.floor(stand.rekord), stand.fails);
   }
 
   function zielBild() {
     var o = stand.oben;
-    document.getElementById('zielwerte').textContent = 'Zeit ' + zeit(o.ms) + ' · ' + o.fails + ' Fails · ' + o.benutzt + 'x auf anderen gelandet';
+    document.getElementById('zielwerte').textContent = T_('Zeit {0} · {1} Fails · {2}x auf anderen gelandet', zeit(o.ms), o.fails, o.benutzt);
     document.getElementById('ziel').hidden = false;
   }
 
-  document.getElementById('teilen').addEventListener('click', function () {
-    var t = teiltext() + '\n' + location.origin + location.pathname;
-    if (navigator.share) navigator.share({ text: t }).catch(function () {});
-    else navigator.clipboard.writeText(t).then(function () { melde('kopiert', '#9ef'); });
-  });
+  function bildTeilen() {
+    var wo = location.protocol === 'file:' ? 'https://stapel-turm.kroxenstudios.workers.dev/' : location.origin + location.pathname;
+    Teilbild.teilen({ turm: turm, W: W, name: ich.name || 'du', rekord: stand.rekord, zeile: teiltext(), adresse: wo }, function () { melde(T_('kopiert'), '#9ef'); });
+  }
+  document.getElementById('teilen').addEventListener('click', bildTeilen);
+  document.getElementById('standteilen').addEventListener('click', bildTeilen);
   document.getElementById('weiter').addEventListener('click', function () { document.getElementById('ziel').hidden = true; });
 
   var el = function (id) { return document.getElementById(id); };
@@ -491,7 +502,7 @@
   el('linkkopieren').addEventListener('click', function () {
     var feld = el('einladungslink');
     feld.select();
-    var fertig = function () { el('linkkopieren').textContent = 'Kopiert'; setTimeout(function () { el('linkkopieren').textContent = 'Link kopieren'; }, 1800); };
+    var fertig = function () { el('linkkopieren').textContent = T_('Kopiert'); setTimeout(function () { el('linkkopieren').textContent = T_('Link kopieren'); }, 1800); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(feld.value).then(fertig, function () { document.execCommand('copy'); fertig(); });
     else { document.execCommand('copy'); fertig(); }
   });
@@ -500,15 +511,81 @@
     if (!gestartet) return;
     zieh = null;
     spielt = false;
-    el('losknopf').textContent = 'Weiterspielen';
+    el('losknopf').textContent = T_('Weiterspielen');
+    el('standteilen').hidden = false;
+    chatZu();
     el('vorhang').hidden = false;
   }
   function starten() {
     gestartet = true;
+    zuschauModus(false);
+    Live.start(liveAn);
     el('vorhang').hidden = true;
     spielt = true;
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
   }
+  function zuschauModus(an) {
+    zuschauen = an;
+    zieh = null;
+    el('zuleiste').hidden = !an;
+    if (an) f.seil = null;
+  }
+  var liveAn = {
+    api: API, tag: TAG,
+    sitzung: function () { return gast || !Konto.name() ? Promise.resolve(null) : Konto.sitzung().catch(function () { return null; }); },
+    farbe: function () { return ich.farbe; },
+    darfSenden: function () { return !gast && !!Konto.name() && gestartet; },
+    figur: function () { return zuschauen ? null : f; },
+    tod: function () { setTimeout(netz.holen, 1500); },
+    melde: function (t) { melde(t, '#ffb08a'); },
+    zeile: chatZeigen
+  };
+  var chatUhr = 0;
+  function chatZeigen(verlauf) {
+    var box = el('chatlog');
+    box.replaceChildren();
+    verlauf.slice(-5).forEach(function (z) {
+      var p = document.createElement('p'), wer = document.createElement('b');
+      wer.textContent = z.n + ' ';
+      wer.style.color = 'hsl(' + z.h + ',75%,70%)';
+      p.appendChild(wer);
+      p.appendChild(document.createTextNode(z.text));
+      box.appendChild(p);
+    });
+    box.hidden = false;
+    clearTimeout(chatUhr);
+    chatUhr = setTimeout(function () { box.hidden = true; }, 12000);
+  }
+  function chatAuf() {
+    if (gast || !Konto.name()) { melde(T_('chatten geht nur mit konto'), '#ffb08a'); return; }
+    el('chatform').hidden = false;
+    el('chattext').focus();
+  }
+  function chatZu() {
+    el('chatform').hidden = true;
+    el('chattext').blur();
+  }
+  el('chatknopf').addEventListener('click', function () { if (el('chatform').hidden) chatAuf(); else chatZu(); });
+  el('chatform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = el('chattext').value.trim();
+    if (t) Live.chat(t);
+    el('chattext').value = '';
+    chatZu();
+  });
+  el('chattext').addEventListener('keydown', function (e) {
+    e.stopPropagation();
+    if (e.key === 'Escape') chatZu();
+  });
+  el('zuschauen').addEventListener('click', function () {
+    el('vorhang').hidden = true;
+    spielt = true;
+    zuschauModus(true);
+    Live.start(liveAn);
+  });
+  el('zurueckblaettern').addEventListener('click', function () { Live.weiter(-1); });
+  el('vorblaettern').addEventListener('click', function () { Live.weiter(1); });
+  el('zuende').addEventListener('click', function () { zuschauModus(false); spielt = false; el('vorhang').hidden = false; });
   function eingeloggt(name) {
     ich.name = name;
     gast = false;
@@ -516,14 +593,14 @@
     el('angemeldet').hidden = false;
     el('anmeldung').hidden = true;
     el('refhinweis').hidden = true;
-    Konto.sitzung().then(function () { supporterZeigen(); netz.holen(); });
+    Konto.sitzung().then(function () { supporterZeigen(); netz.holen(); Live.neu(); });
     punktGegeben = false;
     einladungLaden();
   }
   function einAus(an) { ['login', 'neukonto', 'gast'].forEach(function (i) { el(i).disabled = !an; }); }
   function mitKonto(aktion) {
     var n = el('benutzer').value.trim().toLowerCase(), p = el('passwort').value;
-    if (!n || !p) { zeigeMeldung('Name und Passwort eintragen.'); return; }
+    if (!n || !p) { zeigeMeldung(T_('Name und Passwort eintragen.')); return; }
     zeigeMeldung(''); einAus(false);
     aktion(n, p).then(function (d) {
       einAus(true);
@@ -537,9 +614,34 @@
   }
   el('login').addEventListener('click', function () { mitKonto(Konto.anmelden); });
   el('neukonto').addEventListener('click', function () { mitKonto(Konto.registrieren); });
+  el('vergessen').addEventListener('click', function () {
+    el('rname').value = el('benutzer').value;
+    el('rmeldung').hidden = true;
+    el('reset').hidden = false;
+  });
+  el('rzu').addEventListener('click', function () { el('reset').hidden = true; });
+  el('reset').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var n = el('rname').value.trim().toLowerCase(), c = el('rcode').value.trim(), p = el('rpw').value;
+    var sag = function (t) { el('rmeldung').textContent = t; el('rmeldung').hidden = false; };
+    if (!n || !c || !p) { sag(T_('Name, Code und neues Passwort eintragen.')); return; }
+    el('rlos').disabled = true;
+    Konto.wiederherstellen(n, c, p).then(function (d) {
+      el('rlos').disabled = false;
+      el('rcode').value = el('rpw').value = '';
+      el('reset').hidden = true;
+      el('codetext').textContent = d.recovery;
+      el('code').hidden = false;
+      el('codeok').onclick = function () { el('code').hidden = true; eingeloggt(d.username); };
+    }).catch(function (x) {
+      el('rlos').disabled = false;
+      sag(x && x.code === 'login_falsch' ? T_('Name oder Code falsch.') : Konto.fehlerText(x && x.code));
+    });
+  });
   el('passwort').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); mitKonto(Konto.anmelden); } });
   el('gast').addEventListener('click', function () {
     gast = true;
+    Live.neu();
     ich.name = 'gast';
     ich.supporter = 0;
     el('einladung').hidden = true;
@@ -547,6 +649,7 @@
   });
   el('abmelden').addEventListener('click', function () {
     Konto.abmelden();
+    Live.neu();
     el('angemeldet').hidden = true;
     el('anmeldung').hidden = false;
     ich.supporter = 0;
@@ -556,7 +659,10 @@
   });
   el('menuknopf').addEventListener('click', menue);
   window.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && spielt && !zuschauen && el('vorhang').hidden && el('chatform').hidden && e.target === document.body) { e.preventDefault(); chatAuf(); return; }
     if (e.key !== 'Escape') return;
+    if (!el('reset').hidden) { el('reset').hidden = true; return; }
+    if (zuschauen) { el('zuende').click(); return; }
     if (!el('zieldeck').hidden) { el('zieldeck').hidden = true; return; }
     if (!el('ziel').hidden) { el('ziel').hidden = true; return; }
     if (!el('code').hidden) return;
@@ -564,19 +670,27 @@
     menue();
   });
   el('vorhang').addEventListener('submit', function (e) { e.preventDefault(); if (!el('angemeldet').hidden) starten(); });
+  Sprache.seite(document.body);
+  el('sprachknopf').textContent = Sprache.lang === 'de' ? 'English' : 'Deutsch';
+  el('sprachknopf').addEventListener('click', function (e) {
+    e.preventDefault();
+    var u = new URL(location.href);
+    u.searchParams.set('lang', Sprache.lang === 'de' ? 'en' : 'de');
+    location.href = u.href;
+  });
   el('refhinweis').hidden = !Konto.eingeladen();
   Konto.pruefen().then(function (n) { if (n) eingeloggt(n); });
   document.getElementById('tagname').textContent = TAG.split('-').reverse().join('.');
 
   function dauerText(ms) {
     var h = ms / 3600e3;
-    if (h >= 48) return Math.round(h / 24) + ' Tagen';
-    if (h >= 1) return (Math.round(h * 10) / 10 + '').replace('.', ',') + ' Std';
+    if (h >= 48) return T_('{0} Tagen', Math.round(h / 24));
+    if (h >= 1) return T_('{0} Std', (Math.round(h * 10) / 10 + '').replace('.', Sprache.lang === 'de' ? ',' : '.'));
     return Math.max(1, Math.round(ms / 60000)) + ' min';
   }
   function lebenAnzeigen() {
     var l = S.regeln.koerperLeben;
-    el('lebenzeile').textContent = l > 0 ? 'Körper verschwinden nach ' + dauerText(l) + '.' : 'Körper bleiben bis zum Tagesende liegen.';
+    el('lebenzeile').textContent = l > 0 ? T_('Körper verschwinden nach {0}.', dauerText(l)) : T_('Körper bleiben bis zum Tagesende liegen.');
   }
   lebenAnzeigen();
 
@@ -584,7 +698,7 @@
   function zielText() {
     if (!zielDaten) return '';
     var rest = zielDaten.ende - jetztS(), tage = Math.floor(rest / 864e5), std = Math.floor(rest % 864e5 / 36e5);
-    return rest > 0 ? (tage ? tage + ' Tage ' : '') + std + ' Std' : 'vorbei';
+    return rest > 0 ? (tage ? T_('{0} Tage', tage) + ' ' : '') + T_('{0} Std', std) : T_('vorbei');
   }
   function zielZeichnen() {
     var z = zielDaten, knopf = el('zielhud');
@@ -592,7 +706,7 @@
     el('zielaufzeile').hidden = !z;
     if (!z) return;
     var voll = Math.min(z.anzahl, z.ziel);
-    var kurz = 'Wochenziel ' + z.anzahl + ' / ' + z.ziel;
+    var kurz = T_('Wochenziel {0} / {1}', z.anzahl, z.ziel);
     el('zielzahl').textContent = kurz;
     el('zielfuell').style.width = (voll / z.ziel * 100) + '%';
     el('zielaufzeile').textContent = kurz;
@@ -607,9 +721,9 @@
       var p = pu.children[j];
       p.className = (j < z.anzahl ? 'an' : '') + (z.platz && j === z.platz - 1 ? ' ich' : '');
     }
-    el('zieltitel').textContent = erreicht ? 'ZIEL ERREICHT' : 'WOCHENZIEL';
-    el('zielinfo').textContent = z.anzahl + ' von ' + z.ziel + ' Spielern in dieser Woche, noch ' + zielText() + '.' + (z.anzahl > z.ziel ? ' (' + (z.anzahl - z.ziel) + ' darüber)' : '');
-    el('zielich').textContent = z.platz ? 'Du bist Punkt ' + z.platz + '.' : (Konto.name() && !gast ? 'Spring einmal, dann zählst du mit.' : 'Mit KroxenStudios-Konto zählst du als Punkt. Gäste zählen nicht.');
+    el('zieltitel').textContent = erreicht ? T_('ZIEL ERREICHT') : T_('WOCHENZIEL');
+    el('zielinfo').textContent = T_('{0} von {1} Spielern in dieser Woche, noch {2}.', z.anzahl, z.ziel, zielText()) + (z.anzahl > z.ziel ? T_(' ({0} darüber)', z.anzahl - z.ziel) : '');
+    el('zielich').textContent = z.platz ? T_('Du bist Punkt {0}.', z.platz) : (Konto.name() && !gast ? T_('Spring einmal, dann zählst du mit.') : T_('Mit KroxenStudios-Konto zählst du als Punkt. Gäste zählen nicht.'));
   }
   el('zielhud').addEventListener('click', function () { el('zieldeck').hidden = false; });
   el('zielaufzeile').addEventListener('click', function () { el('zieldeck').hidden = false; });
@@ -642,7 +756,7 @@
           if (!d) { punktGegeben = false; return; }
           var neu = !zielDaten || !zielDaten.platz;
           zielDaten = d; zielZeichnen();
-          if (neu && d.platz) melde('du bist Punkt ' + d.platz + ' im Wochenziel', '#ffe066');
+          if (neu && d.platz) melde(T_('du bist Punkt {0} im Wochenziel', d.platz), '#ffe066');
         });
       }).catch(function () { punktGegeben = false; });
     },
