@@ -306,7 +306,7 @@
     if (s.art === 'koerper' && e.landung > 0.12) {
       var k = s.ref;
       stand.benutzt++;
-      melde(k.n === (ich.name || 'du') ? T_('auf dir selbst gelandet') : T_('danke {0}', k.n), 'hsl(' + k.h + ',80%,70%)');
+      melde(k.n === (ich.name || 'du') ? T_('auf dir selbst gelandet') : T_('danke {0}', Sprache.wer(k.n)), 'hsl(' + k.h + ',80%,70%)');
       piep(660, 0.09, 'sine', 0.06, 880);
     }
     if (s.art === 'fahne' || s.art === 'krone') {
@@ -420,7 +420,7 @@
   function restText(ms) {
     if (!isFinite(ms)) return '';
     var m = Math.max(0, Math.ceil(ms / 60000));
-    if (m >= 60) return Math.floor(m / 60) + ' Std ' + (m % 60 ? (m % 60) + ' min' : '');
+    if (m >= 60) return Math.floor(m / 60) + (Sprache.lang === 'de' ? ' Std ' : ' h ') + (m % 60 ? (m % 60) + ' min' : '');
     if (m <= 1) return Math.max(1, Math.ceil(ms / 1000)) + ' s';
     return m + ' min';
   }
@@ -527,7 +527,7 @@
         if (dx * dx + dy * dy < 4900) {
           var p = welt2bild(k.x, k.y + 11);
           g.fillStyle = 'rgba(255,255,255,0.75)';
-          g.fillText(k.n + (k.s ? ' (Supporter)' : '') + (isFinite(rz) ? '  ' + restText(rz) : ''), p[0], p[1]);
+          g.fillText(Sprache.wer(k.n) + (k.s ? ' (Supporter)' : '') + (isFinite(rz) ? '  ' + restText(rz) : ''), p[0], p[1]);
         }
       });
     }
@@ -597,7 +597,7 @@
     var rest = Math.ceil(f.doppelAb - uhr);
     el('doppel').textContent = zuschauen || !S.regeln.doppel.an ? '' : rest > 0 ? T_('doppelsprung in {0} s', rest) : T_('doppelsprung bereit');
     el('liveleiste').textContent = [zl.spielen ? T_('{0} live', zl.spielen) : '', zl.schauen ? T_('{0} schauen zu', zl.schauen) : ''].filter(Boolean).join(' · ');
-    el('zuname').textContent = !zuschauen ? '' : wen ? T_('Du schaust {0} zu', wen.n) : T_('niemand da zum zuschauen');
+    el('zuname').textContent = !zuschauen ? '' : wen ? T_('Du schaust {0} zu', Sprache.wer(wen.n)) : T_('niemand da zum zuschauen');
     anzeige.rekord.textContent = Math.floor(stand.rekord) + ' / ' + Math.floor(turm.kopf / 20) + ' m';
     anzeige.fails.textContent = stand.fails;
     anzeige.koerper.textContent = turm.koerper.length;
@@ -635,7 +635,7 @@
   function teiltext() {
     var o = stand.oben;
     var d = TAG.split('-');
-    var tg = d[2] + '.' + d[1] + '.';
+    var tg = Sprache.lang === 'de' ? d[2] + '.' + d[1] + '.' : d[1] + '-' + d[2];
     if (o) return T_('STEPPED ON {0} | oben in {1} | {2} Fails | {3}x auf anderen gelandet', tg, zeit(o.ms), o.fails, o.benutzt);
     return T_('STEPPED ON {0} | {1} m | {2} Fails', tg, Math.floor(stand.rekord), stand.fails);
   }
@@ -722,7 +722,7 @@
     box.replaceChildren();
     verlauf.slice(-5).forEach(function (z) {
       var p = document.createElement('p'), wer = document.createElement('b');
-      wer.textContent = z.n + ' ';
+      wer.textContent = Sprache.wer(z.n) + ' ';
       wer.style.color = 'hsl(' + z.h + ',75%,70%)';
       p.appendChild(wer);
       p.appendChild(document.createTextNode(z.text));
@@ -856,7 +856,7 @@
   });
   el('refhinweis').hidden = !Konto.eingeladen();
   Konto.pruefen().then(function (n) { if (n) eingeloggt(n); });
-  document.getElementById('tagname').textContent = TAG.split('-').reverse().join('.');
+  document.getElementById('tagname').textContent = Sprache.lang === 'de' ? TAG.split('-').reverse().join('.') : TAG;
 
   function dauerText(ms) {
     var h = ms / 3600e3;
