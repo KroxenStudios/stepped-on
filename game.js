@@ -7,7 +7,8 @@
   var gast = false;
 
   var heute = new Date();
-  var TAG = suche.get('tag') || [heute.getFullYear(), String(heute.getMonth() + 1).padStart(2, '0'), String(heute.getDate()).padStart(2, '0')].join('-');
+  var LEVEL = S.tuerme[suche.get('level')] ? suche.get('level') : '';
+  var TAG = LEVEL || suche.get('tag') || [heute.getFullYear(), String(heute.getMonth() + 1).padStart(2, '0'), String(heute.getDate()).padStart(2, '0')].join('-');
   var schluessel = 'stapel:' + TAG;
 
   var ich = {
@@ -122,7 +123,10 @@
     if (!a) return;
     f.vx = a.vx; f.vy = a.vy; f.steht = null; f.luft = 0;
     piep(260 + a.kraft * 420, 0.12, 'square', 0.05, 520 + a.kraft * 500);
-    if (!laeuft) laeuft = performance.now() - stand.ms;
+    if (!laeuft) {
+      if (LEVEL && !stand.ms && !stand.oben && !gast) Rang.start(LEVEL);
+      laeuft = performance.now() - stand.ms;
+    }
     netz.punkt();
   }
   function nochmalSpringen(z) {
@@ -144,7 +148,7 @@
     var pkt = [], x = f.x, y = f.y, vx = a.vx, vy = a.vy;
     for (var i = 1; i <= 9; i++) {
       var t = i * 0.028 / S.T;
-      pkt.push([x + vx * t, y + vy * t - S.G * t * t / 2]);
+      pkt.push([x + vx * t, y + vy * t - S.G * turm.schwer * t * t / 2]);
     }
     return { pkt: pkt, a: a };
   }
@@ -325,6 +329,7 @@
     if (s.art === 'krone' && !stand.oben) {
       stand.oben = { ms: performance.now() - laeuft, fails: stand.fails, benutzt: stand.benutzt };
       sichern();
+      if (LEVEL && !gast) Rang.oben(LEVEL);
       Effekte.feier(f.x, f.y + 10, uhr, 120);
       [523, 659, 784, 1046, 1318].forEach(function (q, i) { setTimeout(function () { piep(q, 0.3, 'square', 0.05); }, i * 110); });
       setTimeout(zielBild, 900);
@@ -427,7 +432,7 @@
 
   function male() {
     var B = leinwand.width, H = leinwand.height;
-    var z = farbeZone(kamY + sichtH / 2);
+    var z = turm.farbe || farbeZone(kamY + sichtH / 2);
     var verlauf = g.createLinearGradient(0, 0, 0, H);
     verlauf.addColorStop(0, 'hsl(' + z[0] + ',' + z[1] + '%,' + (z[2] + 8) + '%)');
     verlauf.addColorStop(1, 'hsl(' + z[0] + ',' + z[1] + '%,' + z[2] + '%)');
@@ -635,7 +640,7 @@
   function teiltext() {
     var o = stand.oben;
     var d = TAG.split('-');
-    var tg = Sprache.lang === 'de' ? d[2] + '.' + d[1] + '.' : d[1] + '-' + d[2];
+    var tg = LEVEL ? T_(S.tuerme[LEVEL].name) : Sprache.lang === 'de' ? d[2] + '.' + d[1] + '.' : d[1] + '-' + d[2];
     if (o) return T_('STEPPED ON {0} | oben in {1} | {2} Fails | {3}x auf anderen gelandet', tg, zeit(o.ms), o.fails, o.benutzt);
     return T_('STEPPED ON {0} | {1} m | {2} Fails', tg, Math.floor(stand.rekord), stand.fails);
   }
@@ -643,8 +648,25 @@
   function zielBild() {
     var o = stand.oben;
     document.getElementById('zielwerte').textContent = T_('Zeit {0} · {1} Fails · {2}x auf anderen gelandet', zeit(o.ms), o.fails, o.benutzt);
+    el('nochmalrun').hidden = !LEVEL;
     document.getElementById('ziel').hidden = false;
   }
+
+  function frischerRun() {
+    Object.assign(stand, { fails: 0, benutzt: 0, fahne: 0, oben: null, ms: 0 });
+    sichern();
+    laeuft = 0;
+    letzteFahne = turm.fahnen[0];
+    f.doppelAb = 0;
+    aufstehen();
+    el('ziel').hidden = true;
+    starten();
+  }
+  document.getElementById('nochmalrun').addEventListener('click', frischerRun);
+  document.getElementById('runreset').addEventListener('click', function () {
+    if (!gast && !Konto.name()) return;
+    frischerRun();
+  });
 
   function bildTeilen() {
     var wo = location.protocol === 'file:' ? 'https://stapel-turm.kroxenstudios.workers.dev/' : location.origin + location.pathname;
@@ -687,6 +709,7 @@
     spielt = false;
     el('losknopf').textContent = T_('Weiterspielen');
     el('standteilen').hidden = false;
+    el('runreset').hidden = !LEVEL;
     chatZu();
     el('vorhang').hidden = false;
   }
@@ -841,6 +864,7 @@
     if (zuschauen) { el('zuende').click(); return; }
     if (!el('zieldeck').hidden) { el('zieldeck').hidden = true; return; }
     if (!el('ziel').hidden) { el('ziel').hidden = true; return; }
+    if (!el('rang').hidden) { el('rang').hidden = true; return; }
     if (!el('code').hidden) return;
     if (!el('vorhang').hidden) { if (gestartet && (!el('angemeldet').hidden || gast)) starten(); return; }
     menue();
@@ -854,9 +878,11 @@
     u.searchParams.set('lang', Sprache.lang === 'de' ? 'en' : 'de');
     location.href = u.href;
   });
+  Rang.menue(S.tuerme, LEVEL);
   el('refhinweis').hidden = !Konto.eingeladen();
   Konto.pruefen().then(function (n) { if (n) eingeloggt(n); });
-  document.getElementById('tagname').textContent = Sprache.lang === 'de' ? TAG.split('-').reverse().join('.') : TAG;
+  if (LEVEL) el('turmzeile').textContent = T_(S.tuerme[LEVEL].name);
+  else el('tagname').textContent = Sprache.lang === 'de' ? TAG.split('-').reverse().join('.') : TAG;
 
   function dauerText(ms) {
     var h = ms / 3600e3;

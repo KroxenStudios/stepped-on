@@ -45,7 +45,17 @@ var Stapel = (function () {
 
   function zoneVon(y) { return Math.min(3, Math.floor(y / 1200)); }
 
+  var tagesform = { hoch: HOCH, luft: 1, schmal: 1, stachel: 0, abBreite: 52, kekszone: 2, keks: 0.3, keksAb: 0, fahrt: 0.45, fahrtAb: 450, wand: 0, schwer: 1 };
+  var tuerme = {
+    keks: { name: 'Keksfabrik', farbe: [28, 42, 15], hoch: 2600, kekszone: 0, keks: 0.72, keksAb: 260, stachel: -0.15 },
+    uhrwerk: { name: 'Uhrwerk', farbe: [184, 36, 13], hoch: 2800, fahrt: 0.95, fahrtAb: 220, keks: 0 },
+    nadel: { name: 'Nadelöhr', farbe: [344, 40, 13], hoch: 2400, schmal: 0.82, stachel: 0.3, abBreite: 44, wand: 0.4 },
+    mond: { name: 'Mondbasis', farbe: [236, 30, 9], hoch: 4200, luft: 1.55, schwer: 0.55, schmal: 0.9 }
+  };
+  function profil(tag) { return Object.assign({}, tagesform, tuerme[tag]); }
+
   function baueTurm(tag) {
+    var P = profil(tag), HOCH = P.hoch;
     var r = zufall(tagesSaat(tag));
     var spanne = function (a, b) { return a + (b - a) * r(); };
     var feste = [], dornen = [], fahnen = [];
@@ -59,15 +69,15 @@ var Stapel = (function () {
     while (y < HOCH - 160) {
       var z = zoneVon(y);
       var sanft = Math.max(0, 1 - y / 600);
-      var luecke = spanne(52, 78 + z * 9) - sanft * 12;
+      var luecke = (spanne(52, 78 + z * 9) - sanft * 12) * P.luft;
       y += luecke;
       var fahne = y >= naechsteFahne;
-      var breit = fahne ? 120 : spanne(64 - z * 8, 104 - z * 14) + sanft * 34;
+      var breit = fahne ? 120 : spanne(64 - z * 8, 104 - z * 14) * P.schmal + sanft * 34;
       if (r() < 0.28) seite = -seite;
       var alt = mitte, gefunden = false;
       for (var versuch = 0; versuch < 14 && !gefunden; versuch++) {
         if (versuch === 7) seite = -seite;
-        var schub = spanne(40, Math.max(70, 205 - luecke));
+        var schub = spanne(40, Math.max(70, 205 - luecke / P.luft));
         mitte = Math.max(breit / 2 + 6, Math.min(W - breit / 2 - 6, alt + seite * schub));
         gefunden = deckelfrei(feste, mitte - breit / 2, mitte + breit / 2, y);
       }
@@ -78,9 +88,9 @@ var Stapel = (function () {
         p.art = 'fahne';
         fahnen.push({ x: mitte, y: y });
         naechsteFahne = y + (y < 500 ? spanne(150, 190) : y < 1500 ? spanne(250, 310) : spanne(380, 470));
-      } else if (z >= 2 && r() < 0.3) {
+      } else if (z >= P.kekszone && y > P.keksAb && r() < P.keks) {
         p.art = 'broesel';
-      } else if (y > 320 && r() < 0.22 + z * 0.12 && breit > 52) {
+      } else if (y > 320 && r() < 0.22 + z * 0.12 + P.stachel && breit > P.abBreite) {
         var frei = Math.max(28, breit * spanne(0.35, 0.55));
         if (r() < 0.5) dornen.push({ x0: p.x0, y0: y, x1: p.x1 - frei, y1: y + 7 });
         else dornen.push({ x0: p.x0 + frei, y0: y, x1: p.x1, y1: y + 7 });
@@ -107,7 +117,7 @@ var Stapel = (function () {
 
     for (var wy = 700; wy < HOCH - 300; wy += spanne(160, 420)) {
       var zz = zoneVon(wy);
-      if (r() > 0.35 + zz * 0.18) continue;
+      if (r() > 0.35 + zz * 0.18 + P.wand) continue;
       var lang = spanne(70, 150 + zz * 40);
       var nahFahne = fahnen.some(function (f) { return Math.abs(f.y - wy - lang / 2) < lang / 2 + 40; });
       if (nahFahne) continue;
@@ -116,17 +126,17 @@ var Stapel = (function () {
       wy += lang;
     }
 
-    var wandernd = inBewegung(feste, dornen, letzte, zufall(tagesSaat(tag) ^ 0x5eed));
+    var wandernd = inBewegung(feste, dornen, letzte, zufall(tagesSaat(tag) ^ 0x5eed), P);
 
     var dinge = seltenes(feste, dornen, kopf, zufall(tagesSaat(tag) ^ 0xf11be4));
 
-    return { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: kopf, wandernd: wandernd, dinge: dinge };
+    return { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: kopf, schwer: P.schwer, farbe: P.farbe, wandernd: wandernd, dinge: dinge };
   }
 
-  function inBewegung(feste, dornen, letzte, r) {
+  function inBewegung(feste, dornen, letzte, r, P) {
     var liste = [], quer = r() < 0.5;
     feste.forEach(function (b) {
-      if (b.art !== 'stein' || b === letzte || b.y1 < 450 || r() > 0.45) return;
+      if (b.art !== 'stein' || b === letzte || b.y1 < P.fahrtAb || r() > P.fahrt) return;
       if (dornen.some(function (d) { return !d.wand && d.y0 === b.y1 && d.x0 >= b.x0 - 0.1 && d.x1 <= b.x1 + 0.1; })) return;
       var platz = Math.min(b.x0 - 22, W - 22 - b.x1);
       if (platz < 0) return;
@@ -426,7 +436,7 @@ var Stapel = (function () {
       }
     }
     if (!f.steht) {
-      f.vy -= G * dt * (uhr < f.mond ? 0.45 : 1);
+      f.vy -= G * dt * turm.schwer * (uhr < f.mond ? 0.45 : 1);
       f.luft += dt;
     }
     f.x += f.vx * dt;
@@ -552,6 +562,7 @@ var Stapel = (function () {
   }
 
   return {
+    tuerme: tuerme,
     W: W, HOCH: HOCH, R: R, T: T, G: G, VMAX: VMAX, ZUG: ZUG,
     baueTurm: function (tag) { var t = baueTurm(tag); t.faecher = {}; return t; },
     neuerKoerper: neuerKoerper, sortiere: sortiere, figur: figur, schritt: schritt,

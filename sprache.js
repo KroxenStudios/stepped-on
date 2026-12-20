@@ -102,7 +102,20 @@ var Sprache = (function () {
     'niemand da zum zuschauen': 'nobody to watch yet',
     'chatten geht nur mit konto': 'chat needs an account',
     'Du schaust {0} zu': 'Watching {0}',
-    'Aufhören': 'Stop'
+    'Aufhören': 'Stop',
+    'All-time Rangliste': 'All-time leaderboard',
+    'RANGLISTE': 'RANKS',
+    'Schnellste': 'Fastest',
+    'Wenigste Fails': 'Fewest fails',
+    'Run neu starten': 'Restart run',
+    'Neuer Run': 'New run',
+    'Heute': 'Today',
+    'Keksfabrik': 'Cookie Factory',
+    'Uhrwerk': 'Clockwork',
+    'Nadelöhr': 'Needle Eye',
+    'Mondbasis': 'Moon Base',
+    'noch niemand oben. hol dir Platz 1.': 'nobody on top yet. take first place.',
+    'Gewertet werden Runs mit Konto auf den Dauertürmen, vom ersten Sprung bis zur Krone.': 'Only account runs on the permanent towers count, from first jump to crown.'
   };
 
   function t(s) {

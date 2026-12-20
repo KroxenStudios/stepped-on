@@ -70,6 +70,18 @@
     .karte button.text { padding: 2px; margin-bottom: 4px; }
     .fuss { bottom: 6px; font-size: 11px; }
   }
+  #turmwahl, #rangturm, #rangart { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 8px; }
+  #turmwahl a, #rangturm button, #rangart button { width: auto; font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: #2a2a3c; color: #dde; text-decoration: none; }
+  #turmwahl a.an, #rangturm button.an, #rangart button.an { background: #ffd34d; color: #14141c; }
+  #rang h1 { font-size: 30px; }
+  #rangliste { text-align: left; max-height: 40vh; overflow-y: auto; margin: 0 0 14px; padding-left: 34px; font-size: 14px; }
+  #rangliste li { padding: 2px 0; }
+  #rangliste li b { float: right; font-variant-numeric: tabular-nums; }
+  #rangliste li.ich { color: #ffd34d; }
+  #vorhang { flex-direction: column; justify-content: safe center; overflow-y: auto; padding: 8px 0; box-sizing: border-box; }
+  #vorhang .karte { flex: none; }
+  #vorhang .fuss { position: static; transform: none; flex: none; margin-top: 10px; }
+  @media (max-height: 900px) { #vorhang h1.name { font-size: 32px; } #vorhang .regel { margin-bottom: 8px; line-height: 1.35; } #vorhang .karte input, #vorhang .karte button:not(.text) { padding: 8px 12px; margin-bottom: 4px; } #vorhang .datum { margin-bottom: 6px; } }
   #dev { position: absolute; bottom: 52px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
 </style>
 </head>
@@ -91,7 +103,9 @@
   <form class="deck" id="vorhang">
     <div class="karte">
       <h1 class="name">STEPPED ON</h1>
-      <div class="datum">Turm vom <span id="tagname"></span></div>
+      <div class="datum" id="turmzeile">Turm vom <span id="tagname"></span></div>
+      <nav id="turmwahl"></nav>
+      <button type="button" class="text" id="rangauf">All-time Rangliste</button>
       <p class="regel">Ziehen, loslassen, springen. Der Boden ist tödlich.<br>Wer stirbt, bleibt liegen. <em>Für alle.</em><br>Jeder Fail baut den Weg nach oben.</p>
       <p class="klein" id="lebenzeile"></p>
       <button type="button" class="text" id="zielaufzeile" hidden></button>
@@ -112,6 +126,7 @@
       </div>
       <button type="button" class="leise" id="zuschauen">Zuschauen</button>
       <button type="button" class="leise" id="standteilen" hidden>Stand teilen</button>
+      <button type="button" class="leise" id="runreset" hidden>Run neu starten</button>
     </div>
     <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener">About KroxenStudios</a><a href="datenschutz.html">Datenschutz</a><a href="#" id="sprachknopf">English</a></div>
   </form>
@@ -154,7 +169,18 @@
       <h1>OBEN</h1>
       <p class="regel" id="zielwerte"></p>
       <button id="teilen">Teilen</button>
+      <button type="button" class="leise" id="nochmalrun" hidden>Neuer Run</button>
       <button class="leise" id="weiter">Weiter rumhüpfen</button>
+    </div>
+  </div>
+  <div class="deck" id="rang" hidden>
+    <div class="karte">
+      <h1 class="name">RANGLISTE</h1>
+      <nav id="rangturm"></nav>
+      <nav id="rangart"><button type="button" data-art="schnell">Schnellste</button><button type="button" data-art="sauber">Wenigste Fails</button></nav>
+      <ol id="rangliste"></ol>
+      <p class="klein" id="ranghinweis"></p>
+      <button type="button" id="rangzu">Zurück</button>
     </div>
   </div>
   <div id="dev" hidden>dev: b = 150 bots, t = nächste fahne, x = tag zurücksetzen</div>
@@ -166,6 +192,7 @@
 <script src="sim.js"></script>
 <script src="config.js"></script>
 <script src="konto.js"></script>
+<script src="rang.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
