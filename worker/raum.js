@@ -61,7 +61,7 @@ export class Raum {
     if (m.t === 'p') {
       if (jetzt - (a.pt || 0) < LUECKE_P && !m.d) return;
       a.pt = jetzt;
-      a.p = m.weg ? null : { x: zahl(m.x, -10, 370), y: zahl(m.y, -60, 6000), a: zahl(m.a, -100, 100), k: Array.isArray(m.k) ? [zahl(m.k[0], -10, 370), zahl(m.k[1], -60, 6000)] : null, d: m.d ? 1 : 0, f: Math.round(zahl(m.f, 0, 3)) };
+      a.p = m.weg ? null : { x: zahl(m.x, -10, 370), y: zahl(m.y, -60, 2e7), a: zahl(m.a, -100, 100), k: Array.isArray(m.k) ? [zahl(m.k[0], -10, 370), zahl(m.k[1], -60, 2e7)] : null, d: m.d ? 1 : 0, f: Math.round(zahl(m.f, 0, 3)) };
       ws.serializeAttachment(a);
       this.anAlle(ws, { t: 'p', id: a.id, p: a.p });
     } else if (m.t === 'chat') {

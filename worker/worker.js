@@ -1,5 +1,5 @@
 import { Raum as Zimmer } from './raum.js';
-import { DAUERTUERME, laufStart, laufFail, laufOben, ranglisten } from './rang.js';
+import { DAUERTUERME, laufStart, laufFail, laufOben, hoeheMerken, ranglisten } from './rang.js';
 
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'content-type': 'application/json' };
 const TAGFORM = new RegExp('^(\\d{4}-\\d{2}-\\d{2}|' + DAUERTUERME.join('|') + ')$');
@@ -151,6 +151,15 @@ export default {
       return wertung ? antwort(wertung) : antwort({ fehler: 'kein_lauf' }, 409);
     }
 
+    if (url.pathname === '/hoehe' && req.method === 'POST') {
+      const s = await sitzungLesen(env, req);
+      if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
+      const b = await req.json().catch(() => null);
+      if (!b || b.tag !== 'endlos' || !Number.isInteger(b.m) || b.m < 1 || b.m > 1e6) return antwort({ fehler: 'werte' }, 400);
+      await hoeheMerken(env.DB, s, b.m);
+      return antwort({ ok: true });
+    }
+
     if (url.pathname === '/ziel' && req.method === 'GET') {
       const s = await sitzungLesen(env, req);
       return antwort(await zielStand(env, s ? s.k : null, Date.now()));
@@ -178,7 +187,7 @@ export default {
       if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
       let k;
       try { k = await req.json(); } catch { return antwort({ fehler: 'json' }, 400); }
-      if (!TAGFORM.test(k.tag || '') || !isFinite(k.x) || !isFinite(k.y) || k.x < 0 || k.x > 360 || k.y < -50 || k.y > 6000) return antwort({ fehler: 'werte' }, 400);
+      if (!TAGFORM.test(k.tag || '') || !isFinite(k.x) || !isFinite(k.y) || k.x < 0 || k.x > 360 || k.y < -50 || k.y > (k.tag === 'endlos' ? 2e7 : 6000)) return antwort({ fehler: 'werte' }, 400);
       const jetzt = Date.now();
       await laufFail(env.DB, s.k, k.tag);
       const viele = await env.DB.prepare('select count(*) as c from koerper where wer = ?1 and t > ?2').bind(s.k, jetzt - 60000).first();

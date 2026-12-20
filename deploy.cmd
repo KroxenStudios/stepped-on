@@ -8,6 +8,8 @@ for %%f in (index.html sprache.js live.js teilbild.js effekte.js sim.js game.js 
 cd worker
 call npx --yes wrangler d1 execute stapel --remote --yes --file=migrate-2.sql
 if errorlevel 1 ( echo FEHLER bei der Datenbank. & pause & exit /b 1 )
+call npx --yes wrangler d1 execute stapel --remote --yes --file=migrate-3.sql
+if errorlevel 1 ( echo FEHLER bei der Datenbank. & pause & exit /b 1 )
 call npx --yes wrangler deploy
 if errorlevel 1 ( echo FEHLER beim Deploy. & pause & exit /b 1 )
 echo.
