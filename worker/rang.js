@@ -1,0 +1,30 @@
+export const DAUERTUERME = ['keks', 'uhrwerk', 'nadel', 'mond'];
+
+const KUERZESTENS = 8000;
+
+export async function laufStart(db, konto, tag, jetzt) {
+  await db.prepare('insert or replace into lauf (wer, tag, start, fails) values (?1, ?2, ?3, 0)').bind(konto, tag, jetzt).run();
+}
+
+export async function laufFail(db, konto, tag) {
+  if (DAUERTUERME.includes(tag)) await db.prepare('update lauf set fails = fails + 1 where wer = ?1 and tag = ?2').bind(konto, tag).run();
+}
+
+export async function laufOben(db, s, tag, jetzt) {
+  const lauf = await db.prepare('delete from lauf where wer = ?1 and tag = ?2 returning start, fails').bind(s.k, tag).first();
+  if (!lauf || jetzt - lauf.start < KUERZESTENS) return null;
+  const ms = jetzt - lauf.start;
+  await db.prepare(`insert into best (tag, wer, n, ms, wenig, wenig_ms) values (?1, ?2, ?3, ?4, ?5, ?4)
+    on conflict (tag, wer) do update set n = ?3, ms = min(ms, ?4),
+    wenig_ms = case when ?5 < wenig or (?5 = wenig and ?4 < wenig_ms) then ?4 else wenig_ms end,
+    wenig = min(wenig, ?5)`).bind(tag, s.k, s.u, ms, lauf.fails).run();
+  return { ms, fails: lauf.fails };
+}
+
+export async function ranglisten(db, tag) {
+  const [schnell, sauber] = await db.batch([
+    db.prepare('select n, ms from best where tag = ?1 order by ms limit 50').bind(tag),
+    db.prepare('select n, wenig as fails, wenig_ms as ms from best where tag = ?1 order by wenig, wenig_ms limit 50').bind(tag)
+  ]);
+  return { schnell: schnell.results, sauber: sauber.results };
+}

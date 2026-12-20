@@ -1,7 +1,8 @@
 import { Raum as Zimmer } from './raum.js';
+import { DAUERTUERME, laufStart, laufFail, laufOben, ranglisten } from './rang.js';
 
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'content-type': 'application/json' };
-const TAGFORM = /^\d{4}-\d{2}-\d{2}$/;
+const TAGFORM = new RegExp('^(\\d{4}-\\d{2}-\\d{2}|' + DAUERTUERME.join('|') + ')$');
 
 function antwort(daten, status) {
   return new Response(JSON.stringify(daten), { status: status || 200, headers: KOPF });
@@ -131,6 +132,25 @@ export default {
       return antwort({ koerper: liste, leben, jetzt, regeln: regelnAusEnv(env) });
     }
 
+    if (url.pathname === '/rang' && req.method === 'GET') {
+      const tag = url.searchParams.get('tag') || '';
+      if (!DAUERTUERME.includes(tag)) return antwort({ fehler: 'tag' }, 400);
+      return antwort(await ranglisten(env.DB, tag));
+    }
+
+    if ((url.pathname === '/lauf' || url.pathname === '/oben') && req.method === 'POST') {
+      const s = await sitzungLesen(env, req);
+      if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
+      const b = await req.json().catch(() => null);
+      if (!b || !DAUERTUERME.includes(b.tag)) return antwort({ fehler: 'werte' }, 400);
+      if (url.pathname === '/lauf') {
+        await laufStart(env.DB, s.k, b.tag, Date.now());
+        return antwort({ ok: true });
+      }
+      const wertung = await laufOben(env.DB, s, b.tag, Date.now());
+      return wertung ? antwort(wertung) : antwort({ fehler: 'kein_lauf' }, 409);
+    }
+
     if (url.pathname === '/ziel' && req.method === 'GET') {
       const s = await sitzungLesen(env, req);
       return antwort(await zielStand(env, s ? s.k : null, Date.now()));
@@ -160,6 +180,7 @@ export default {
       try { k = await req.json(); } catch { return antwort({ fehler: 'json' }, 400); }
       if (!TAGFORM.test(k.tag || '') || !isFinite(k.x) || !isFinite(k.y) || k.x < 0 || k.x > 360 || k.y < -50 || k.y > 6000) return antwort({ fehler: 'werte' }, 400);
       const jetzt = Date.now();
+      await laufFail(env.DB, s.k, k.tag);
       const viele = await env.DB.prepare('select count(*) as c from koerper where wer = ?1 and t > ?2').bind(s.k, jetzt - 60000).first();
       if (viele && viele.c > 40) return antwort({ fehler: 'langsam' }, 429);
       await env.DB.prepare('insert into koerper (tag, x, y, n, h, t, wer, s) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')

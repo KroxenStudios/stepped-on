@@ -2,10 +2,12 @@
 rem stapel: spieldateien nach worker\public kopieren und den worker deployen.
 cd /d "%~dp0"
 if not exist worker\public mkdir worker\public
-for %%f in (index.html sprache.js live.js teilbild.js effekte.js sim.js game.js konto.js config.js datenschutz.html logo.svg apple-touch-icon.png) do (
+for %%f in (index.html sprache.js live.js teilbild.js effekte.js sim.js game.js rang.js konto.js config.js datenschutz.html logo.svg apple-touch-icon.png) do (
   if exist %%f copy /y %%f worker\public\ >nul
 )
 cd worker
+call npx --yes wrangler d1 execute stapel --remote --yes --file=migrate-2.sql
+if errorlevel 1 ( echo FEHLER bei der Datenbank. & pause & exit /b 1 )
 call npx --yes wrangler deploy
 if errorlevel 1 ( echo FEHLER beim Deploy. & pause & exit /b 1 )
 echo.
