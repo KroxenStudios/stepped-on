@@ -18,7 +18,7 @@
   </style>
 </head>
 <body>
-  <main>
+  <main lang="de">
     <p><a href="./">← Zurück zum Spiel</a></p>
     <h1>Datenschutzerklärung Stepped On</h1>
 
@@ -102,5 +102,98 @@
 
     <p><small>Stand: Dezember 2026</small></p>
   </main>
+  <main lang="en" hidden>
+    <p><a href="./">← Back to the game</a></p>
+    <h1>Privacy Policy Stepped On</h1>
+    <p><small>This is a translation. If it differs from the German version, the German one applies. <a href="?lang=de">Deutsch</a></small></p>
+
+    <p class="note"><b>In short:</b> Without an account your progress stays in your browser. Starting the game counts one anonymous
+      visit (GoatCounter, no cookies). With a KroxenStudios account we store, on every death, the spot, your display name and
+      the colour of your block so others can stand on your body. These bodies are no longer shown after two hours. For the
+      weekly goal we remember that your account has played.</p>
+
+    <h2>1. Controller</h2>
+    <p>KroxenStudios<br>
+      Contact: <a href="mailto:KroxenStudios@proton.me">KroxenStudios@proton.me</a></p>
+
+    <h2>2. Visit counting with GoatCounter</h2>
+    <p>When Stepped On starts, a single counting pixel is loaded from
+      <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a> (instance: kroxenstudios.goatcounter.com).
+      It is an image, not a script. Transmitted are the page name (<code>/stapel</code>) and, for technical reasons,
+      user agent and IP address; the IP address is not stored there. No cookies are set, there is no tracking across
+      several pages or devices, and the data is not passed to third parties for advertising. Nothing is counted on
+      localhost. You can prevent the counting with a content blocker.</p>
+    <p>Legal basis is our legitimate interest in anonymous reach measurement (Art. 6(1)(f) GDPR).</p>
+
+    <h2>3. What stays in your browser</h2>
+    <p>Your browser stores locally (Local Storage):</p>
+    <ul>
+      <li><code>stapel:farbe</code>: the randomly chosen colour of your block,</li>
+      <li><code>stapel:YYYY-MM-DD</code>: your progress on that day's tower (best, fails, your bodies, time to the top),</li>
+      <li><code>stapel:sprache</code>: the chosen language, if you switch it,</li>
+      <li>with an account also <code>krox-token</code> and <code>krox-user</code> (sign-in, deleted on sign-out).</li>
+    </ul>
+    <p>These entries do not leave your device, apart from signing in (section 5). You can delete them at any time in your
+      browser settings.</p>
+
+    <h2>4. Playing without an account (guest)</h2>
+    <p>Nothing is stored for guests. While you play, your position is sent to the others for the live view (see live play). Your
+      bodies stay local and are visible only to you. You see the bodies of others and the state of the weekly goal, but do not count towards it.</p>
+
+    <h2>5. The KroxenStudios account</h2>
+    <p>Sign-in uses the same account service as Junkwing (Cloudflare Workers with Cloudflare D1). There we store the user name,
+      a hash derived from the password (your password never leaves the browser in plain text), the recovery code as a hash and
+      sign-in sessions as hashes. Against abuse we count failed attempts per user name and per IP address (of the IP address
+      only a hash, deleted after 24 hours at the latest). Everything else about the account is in the
+      <a href="https://bastelkarre-online.kroxenstudios.workers.dev/datenschutz.html" rel="noopener">Junkwing privacy policy</a>
+      (section 6). You can delete your account in Junkwing. Please do not use a real name as user name.</p>
+    <p>To sign in to Stepped On the account service issues a short signed ticket (valid for two minutes). It contains your user
+      name, your display name and whether you are muted or an operator. Stepped On exchanges it for its own session (twelve
+      hours), which lives only in your browser's memory and is not stored.</p>
+
+    <h2>6. Bodies and weekly goal (with account)</h2>
+    <p><b>Bodies:</b> When you die in Stepped On, we store the day of the tower, the position, the colour, your display name,
+      the time and your user name (to limit it to at most 40 bodies per minute). Position, colour, display name and remaining
+      time are visible to all other players. A body is no longer delivered after two hours. Entries older than four hours are
+      deleted by an automatic hourly run.</p>
+    <p><b>Supporter badge and invite link:</b> Whether your account has the inviter badge (because someone created an account
+      with your invite code) is part of the ticket and stored with the body when you die: a yes or no value. Others then see a
+      golden edge around your body and the label "Supporter". Your browser fetches the invite code from the account service
+      when you open the weekly goal. If you open Stepped On through someone else's invite link, your browser stores the code
+      locally (<code>krox-ref</code>) and sends it only if you create a new account that way. What the account service stores
+      about this is described in the Junkwing privacy policy (invitations).</p>
+    <p><b>Weekly goal:</b> From your first jump or death in a week we store user name, week and time. This gives the displayed
+      number of players and your own dot number. Others see only the number, not who is behind it. Entries are deleted
+      automatically after 56 days. If you delete your account in Junkwing, your weekly goal dots remain until then. On request
+      we delete them earlier.</p>
+    <p>Legal basis is providing the game function you use (Art. 6(1)(b) GDPR), and for the abuse limit our legitimate
+      interest (Art. 6(1)(f) GDPR).</p>
+
+    <h2>Live play, spectating and chat</h2>
+    <p>While you play or spectate, your browser keeps a permanent connection (WebSocket) to our server so that you see others
+      live. <b>With an account</b> everyone else in the same tower sees your display name, block colour, whether you are a
+      Supporter, and continuously your position and rope. <b>Chat messages</b> (account only) go to everyone currently
+      connected. Positions and messages are not stored in a database and are gone after disconnecting. <b>As a guest</b>
+      others see your block colour, your position and a random tag such as "guest 4f2"; you cannot chat. While
+      <b>spectating</b>, others only see that one more person is watching. Please do not write personal data in the chat.</p>
+
+    <h2>7. Hosting</h2>
+    <p>Stepped On is delivered through Cloudflare Workers; the server and database (Cloudflare D1) run there too. Cloudflare
+      processes technically necessary access data (e.g. IP address, time) in server logs in order to deliver the page. The
+      link "About KroxenStudios" leads to an external site (GitHub Pages) with its own privacy rules.</p>
+
+    <h2>8. Your rights</h2>
+    <p>You have the right to access, rectification, erasure and objection. Write to the address above.</p>
+
+    <p><small>As of December 2026</small></p>
+  </main>
+  <script src="sprache.js"></script>
+  <script>
+    if (Sprache.lang === 'en') {
+      document.documentElement.lang = 'en';
+      document.title = 'Privacy - Stepped On';
+      document.querySelectorAll('main').forEach(function (m) { m.hidden = m.lang !== 'en'; });
+    }
+  </script>
 </body>
 </html>
