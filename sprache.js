@@ -24,7 +24,7 @@ var Sprache = (function () {
     'Als Gast spielen (Körper nur bei dir)': 'Play as guest (your bodies stay local)',
     'Passwort vergessen?': 'Forgot password?',
     'Zuschauen': 'Spectate',
-    'Datenschutz': 'Privacy (German)',
+    'Datenschutz': 'Privacy',
     'Dein Wiederherstellungscode. Ohne ihn ist das Konto bei vergessenem Passwort weg.': 'Your recovery code. Without it a forgotten password means the account is gone.',
     'Gespeichert': 'Saved it',
     'Wer sich über deinen Link ein neues Konto erstellt, macht dich sofort zum Supporter (Abzeichen im Spiel, dazu 1000 Coins für Junkwing, bis zu 20 Mal). Gleiches Netzwerk zählt nicht.': 'Anyone creating a new account through your link makes you a supporter right away (badge in game plus 1000 Junkwing coins, up to 20 times). Same network does not count.',
@@ -121,5 +121,7 @@ var Sprache = (function () {
     wurzel.querySelectorAll('[placeholder]').forEach(function (e) { e.placeholder = t(e.placeholder); });
   }
 
-  return { t: t, seite: seite, lang: lang };
+  function wer(n) { return lang === 'en' ? String(n).replace(/^du$/, 'you').replace(/^gast(?= |$)/, 'guest') : n; }
+
+  return { t: t, seite: seite, wer: wer, lang: lang };
 })();

@@ -136,7 +136,7 @@ var Live = (function () {
         g.fillStyle = 'hsl(' + l.h + ',80%,70%)';
         var rx = Math.max(40 * z.px, Math.min(z.breite - 40 * z.px, p[0]));
         var ry = hoch ? (150 + stapel * 11) * z.px : z.hoehe - (48 + stapel * 11) * z.px;
-        g.fillText((hoch ? '\u25b2 ' : '\u25bc ') + l.n + ' ' + Math.max(0, Math.floor(l.y / 20)) + ' m', rx, ry);
+        g.fillText((hoch ? '\u25b2 ' : '\u25bc ') + Sprache.wer(l.n) + ' ' + Math.max(0, Math.floor(l.y / 20)) + ' m', rx, ry);
         return;
       }
       if (l.p.k && !l.p.d) {
@@ -149,7 +149,7 @@ var Live = (function () {
       if (l.n) {
         g.font = (7 * z.px) + 'px ui-sans-serif, system-ui, sans-serif';
         g.fillStyle = 'rgba(255,255,255,0.85)';
-        g.fillText(l.n, p[0], p[1] - 14 * z.px);
+        g.fillText(Sprache.wer(l.n), p[0], p[1] - 14 * z.px);
       }
       if (blasen[l.id] && blasen[l.id].bis > jetzt) blase(z, blasen[l.id].text, p);
     });
