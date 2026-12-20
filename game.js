@@ -31,6 +31,7 @@
     try { localStorage.setItem(schluessel, JSON.stringify(stand)); } catch (e) {}
   }
 
+  if (turm.weiter) while (turm.fahnen.length <= (stand.fahne | 0)) turm.weiter(turm.feste[turm.feste.length - 1].y1 + 1200);
   var f = S.figur(W / 2, R), uhr = 0, kamY = 0, wackel = 0, letzteFahne = turm.fahnen[Math.min(stand.fahne | 0, turm.fahnen.length - 1)] || turm.fahnen[0], spielt = false, laeuft = 0;
   var zieh = null, splitter = [], meldungen = [], totSeit = -1;
   var px = 1, sichtH = 600, dpr = 1;
@@ -124,7 +125,7 @@
     f.vx = a.vx; f.vy = a.vy; f.steht = null; f.luft = 0;
     piep(260 + a.kraft * 420, 0.12, 'square', 0.05, 520 + a.kraft * 500);
     if (!laeuft) {
-      if (LEVEL && !stand.ms && !stand.oben && !gast) Rang.start(LEVEL);
+      if (LEVEL && !turm.weiter && !stand.ms && !stand.oben && !gast) Rang.start(LEVEL);
       laeuft = performance.now() - stand.ms;
     }
     netz.punkt();
@@ -167,7 +168,12 @@
     stand.fails++;
     sichern();
     netz.melden(k);
+    hoeheMelden();
     if (navigator.vibrate) navigator.vibrate(40);
+  }
+
+  function hoeheMelden() {
+    if (turm.weiter && !gast && !DEV) Rang.hoehe(LEVEL, Math.floor(stand.rekord));
   }
 
   function aufstehen() {
@@ -322,14 +328,15 @@
         stand.fahne = nr;
         sichern();
         Effekte.feier(fa.x, fa.y + 30, uhr, 40);
-        melde(T_('Fahne {0} von {1}', nr, turm.fahnen.length - 1), '#ffe066');
+        melde(turm.weiter ? T_('Fahne {0}', nr) : T_('Fahne {0} von {1}', nr, turm.fahnen.length - 1), '#ffe066');
+        hoeheMelden();
         [523, 659, 784].forEach(function (q, i) { setTimeout(function () { piep(q, 0.18, 'triangle', 0.07); }, i * 70); });
       }
     }
     if (s.art === 'krone' && !stand.oben) {
       stand.oben = { ms: performance.now() - laeuft, fails: stand.fails, benutzt: stand.benutzt };
       sichern();
-      if (LEVEL && !gast) Rang.oben(LEVEL);
+      if (LEVEL && !gast && !DEV) Rang.oben(LEVEL);
       Effekte.feier(f.x, f.y + 10, uhr, 120);
       [523, 659, 784, 1046, 1318].forEach(function (q, i) { setTimeout(function () { piep(q, 0.3, 'square', 0.05); }, i * 110); });
       setTimeout(zielBild, 900);
@@ -432,7 +439,7 @@
 
   function male() {
     var B = leinwand.width, H = leinwand.height;
-    var z = turm.farbe || farbeZone(kamY + sichtH / 2);
+    var z = turm.farbeBei ? turm.farbeBei(kamY + sichtH / 2) : turm.farbe || farbeZone(kamY + sichtH / 2);
     var verlauf = g.createLinearGradient(0, 0, 0, H);
     verlauf.addColorStop(0, 'hsl(' + z[0] + ',' + z[1] + '%,' + (z[2] + 8) + '%)');
     verlauf.addColorStop(1, 'hsl(' + z[0] + ',' + z[1] + '%,' + z[2] + '%)');
@@ -603,7 +610,7 @@
     el('doppel').textContent = zuschauen || !S.regeln.doppel.an ? '' : rest > 0 ? T_('doppelsprung in {0} s', rest) : T_('doppelsprung bereit');
     el('liveleiste').textContent = [zl.spielen ? T_('{0} live', zl.spielen) : '', zl.schauen ? T_('{0} schauen zu', zl.schauen) : ''].filter(Boolean).join(' · ');
     el('zuname').textContent = !zuschauen ? '' : wen ? T_('Du schaust {0} zu', Sprache.wer(wen.n)) : T_('niemand da zum zuschauen');
-    anzeige.rekord.textContent = Math.floor(stand.rekord) + ' / ' + Math.floor(turm.kopf / 20) + ' m';
+    anzeige.rekord.textContent = Math.floor(stand.rekord) + (turm.weiter ? '' : ' / ' + Math.floor(turm.kopf / 20)) + ' m';
     anzeige.fails.textContent = stand.fails;
     anzeige.koerper.textContent = turm.koerper.length;
     var sg = S.regeln.seil;
@@ -619,6 +626,7 @@
       if (laeuft && !stand.oben) stand.ms = performance.now() - laeuft;
     }
     Live.takt(dt);
+    if (turm.weiter) turm.weiter(Math.max(f.y, kamY, zuschauen && Live.ziel() ? Live.ziel().y : 0) + 2400);
     var wem = zuschauen ? Live.ziel() : f;
     var ziel = wem ? wem.y - sichtH * 0.38 : kamY;
     kamY += (Math.max(-40, ziel) - kamY) * Math.min(1, dt * 7);

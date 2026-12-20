@@ -37,3 +37,9 @@ create table if not exists best (
 );
 create index if not exists best_ms on best (tag, ms);
 create index if not exists best_wenig on best (tag, wenig, wenig_ms);
+create table if not exists hoehe (
+  wer text primary key,
+  n text not null,
+  m integer not null
+);
+create index if not exists hoehe_m on hoehe (m);

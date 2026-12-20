@@ -50,11 +50,114 @@ var Stapel = (function () {
     keks: { name: 'Keksfabrik', farbe: [28, 42, 15], hoch: 2600, kekszone: 0, keks: 0.72, keksAb: 260, stachel: -0.15 },
     uhrwerk: { name: 'Uhrwerk', farbe: [184, 36, 13], hoch: 2800, fahrt: 0.95, fahrtAb: 220, keks: 0 },
     nadel: { name: 'Nadelöhr', farbe: [344, 40, 13], hoch: 2400, schmal: 0.82, stachel: 0.3, abBreite: 44, wand: 0.4 },
-    mond: { name: 'Mondbasis', farbe: [236, 30, 9], hoch: 4200, luft: 1.55, schwer: 0.55, schmal: 0.9 }
+    mond: { name: 'Mondbasis', farbe: [236, 30, 9], hoch: 4200, luft: 1.55, schwer: 0.55, schmal: 0.9 },
+    endlos: { name: 'Endlos', endlos: true }
   };
   function profil(tag) { return Object.assign({}, tagesform, tuerme[tag]); }
 
+  var launen = [
+    { farbe: [218, 40, 16] },
+    { farbe: [28, 42, 15], keks: 0.6, stachel: -0.2 },
+    { farbe: [184, 36, 13], fahrt: 0.85 },
+    { farbe: [344, 40, 13], stachel: 0.25, schmal: 0.86 },
+    { farbe: [262, 38, 15], keks: 0.25, fahrt: 0.4, stachel: 0.1 }
+  ];
+  var BAND = 1200;
+
+  function springbar(von, nach, feste, dornen) {
+    var kopie = function (b) { return Object.assign({}, b); };
+    var start = kopie(von), ziel = kopie(nach), welt = { feste: feste.filter(function (b) { return b !== von; }).map(kopie).concat(start, ziel), dornen: dornen, faecher: {}, dinge: [], schwer: 1 };
+    var hin = Math.atan2(ziel.y1 - start.y1 + 60, (ziel.x0 + ziel.x1 - start.x0 - start.x1) / 2) * 180 / Math.PI;
+    for (var n = 0; n < 33; n++) {
+      var grad = hin + (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 5;
+      if (grad < 15 || grad > 165) continue;
+      for (var k = 0; k < 20; k++) {
+        var f = figur(start.x0 + (start.x1 - start.x0) * [0.5, 0.2, 0.8, 0.1, 0.9][k % 5], start.y1 + R);
+        var a = abschuss(Math.cos(grad * Math.PI / 180) * ZUG * [0.75, 0.87, 0.62, 1][k / 5 | 0], Math.sin(grad * Math.PI / 180) * ZUG * [0.75, 0.87, 0.62, 1][k / 5 | 0]);
+        if (dornen.some(function (d) { return trifft(f, d); })) continue;
+        f.vx = a.vx; f.vy = a.vy;
+        for (var i = 0; i < 240; i++) {
+          schritt(welt, f, 1 / 120, i / 120);
+          if (f.tot || (i > 3 && f.steht && !f.roll) || (f.vy < 0 && f.y < start.y1 - 20)) break;
+        }
+        if (!f.tot && f.steht === ziel) return true;
+      }
+    }
+    return false;
+  }
+
+  function endlosTurm(tag) {
+    var feste = [], dornen = [], fahnen = [{ x: W / 2, y: 0 }], wandernd = [], dinge = [], gemischt = [];
+    feste.push({ x0: 0, y0: -40, x1: W / 2 - 60, y1: 0, art: 'boden' }, { x0: W / 2 + 60, y0: -40, x1: W, y1: 0, art: 'boden' }, { x0: W / 2 - 60, y0: -40, x1: W / 2 + 60, y1: 0, art: 'start' });
+    dornen.push({ x0: 0, y0: 0, x1: W / 2 - 60, y1: 7 }, { x0: W / 2 + 60, y0: 0, x1: W, y1: 7 });
+    var y = 0, mitte = W / 2, seite = 1, flagge = 140, band = 0, klemmt = 0, zuletzt = feste[2];
+
+    function launeVon(n) {
+      while (gemischt.length <= n) {
+        var i = gemischt.length, w = i ? 1 + Math.floor(zufall(tagesSaat(tag + '~' + i))() * (launen.length - 1)) : 0;
+        if (i && w === gemischt[i - 1]) w = 1 + w % (launen.length - 1);
+        gemischt.push(w);
+      }
+      return launen[gemischt[n]];
+    }
+
+    function abschnitt() {
+      var r = zufall(tagesSaat(tag + ':' + band)), L = launeVon(band), haerte = Math.min(1, band / 9);
+      var spanne = function (a, b) { return a + (b - a) * r(); };
+      var decke = (band + 1) * BAND, neue = [], spitzen = [];
+      while (y < decke) {
+        var luecke = klemmt > 6 ? 52 : spanne(52, 74 + haerte * 28);
+        y += luecke;
+        var rast = y >= flagge;
+        var breit = rast ? 120 : spanne(64 - haerte * 22, 108 - haerte * 40) * (L.schmal || 1);
+        if (r() < 0.28) seite = -seite;
+        var alt = mitte, nah = feste.slice(-14);
+        for (var v = 0, passt = false; v < 14 && !passt; v++) {
+          if (v === 7) seite = -seite;
+          mitte = Math.max(breit / 2 + 6, Math.min(W - breit / 2 - 6, alt + seite * spanne(40, Math.max(70, 205 - luecke))));
+          passt = deckelfrei(nah, mitte - breit / 2, mitte + breit / 2, y);
+        }
+                var p = { x0: mitte - breit / 2, y0: y - 12, x1: mitte + breit / 2, y1: y, art: 'stein' };
+        var dorn = null;
+        if (rast) p.art = 'fahne';
+        else if (y > 500 && r() < (L.keks || 0.08 * haerte)) {
+          p.art = 'broesel';
+        } else if (y > 320 && breit > 50 && r() < 0.14 + haerte * 0.3 + (L.stachel || 0) && klemmt < 4) {
+          var frei = Math.max(28, breit * spanne(0.35, 0.55));
+          dorn = alt > mitte ? { x0: p.x0, y0: y, x1: p.x1 - frei, y1: y + 7 } : { x0: p.x0 + frei, y0: y, x1: p.x1, y1: y + 7 };
+        }
+        var drumrum = dornen.slice(-10).concat(spitzen.slice(-10), dorn ? [dorn] : []);
+        if ((!passt || !springbar(zuletzt, p, feste.slice(-10), drumrum)) && ++klemmt < 40) { y -= luecke; mitte = alt; continue; }
+        klemmt = 0;
+        zuletzt = p;
+        if (dorn) spitzen.push(dorn);
+        if (rast) {
+          fahnen.push({ x: mitte, y: y });
+          flagge = y + spanne(280, 360) + haerte * 120;
+        }
+        feste.push(p);
+        neue.push(p);
+      }
+      dornen.push.apply(dornen, spitzen);
+      if (L.fahrt) wandernd.push.apply(wandernd, inBewegung(neue, spitzen, null, r, { fahrtAb: 450, fahrt: L.fahrt * 0.8 }));
+      for (var n = 0; n < 30; n++) {
+        var dx = 40 + r() * (W - 80), dy = decke - BAND + 200 + r() * (BAND - 300);
+        if (!luftig(neue, spitzen, dx, dy, 34)) continue;
+        dinge.push(r() < 0.75 ? { art: 'pilz', x: dx, y: dy, r: 11, ab: 0 } : { art: 'stern', x: dx, y: dy, r: 9, ab: 0 });
+        break;
+      }
+      band++;
+    }
+
+    var turm = { tag: tag, feste: feste, dornen: dornen, fahnen: fahnen, koerper: [], kopf: Infinity, schwer: 1, wandernd: wandernd, dinge: dinge };
+    turm.weiter = function (bis) { while (band * BAND < bis) abschnitt(); };
+    turm.farbeBei = function (h) { return launeVon(Math.max(0, Math.floor(h / BAND))).farbe; };
+    turm.weiter(BAND * 3);
+    return turm;
+  }
+
   function baueTurm(tag) {
+    if (tuerme[tag] && tuerme[tag].endlos) return endlosTurm(tag);
     var P = profil(tag), HOCH = P.hoch;
     var r = zufall(tagesSaat(tag));
     var spanne = function (a, b) { return a + (b - a) * r(); };

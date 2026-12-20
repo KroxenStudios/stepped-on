@@ -1,4 +1,4 @@
-export const DAUERTUERME = ['keks', 'uhrwerk', 'nadel', 'mond'];
+export const DAUERTUERME = ['keks', 'uhrwerk', 'nadel', 'mond', 'endlos'];
 
 const KUERZESTENS = 8000;
 
@@ -21,7 +21,12 @@ export async function laufOben(db, s, tag, jetzt) {
   return { ms, fails: lauf.fails };
 }
 
+export async function hoeheMerken(db, s, m) {
+  await db.prepare('insert into hoehe (wer, n, m) values (?1, ?2, ?3) on conflict (wer) do update set n = ?2, m = max(m, ?3)').bind(s.k, s.u, m).run();
+}
+
 export async function ranglisten(db, tag) {
+  if (tag === 'endlos') return { hoch: (await db.prepare('select n, m from hoehe order by m desc limit 50').all()).results };
   const [schnell, sauber] = await db.batch([
     db.prepare('select n, ms from best where tag = ?1 order by ms limit 50').bind(tag),
     db.prepare('select n, wenig as fails, wenig_ms as ms from best where tag = ?1 order by wenig, wenig_ms limit 50').bind(tag)

@@ -16,21 +16,30 @@ var Rang = (function () {
   function start(level) { wartet = ruf('/lauf', { tag: level }).catch(function () {}); }
   function oben(level) { wartet.then(function () { return ruf('/oben', { tag: level }); }).catch(function () {}); }
 
+  var gemeldet = 0;
+  function hoehe(level, m) {
+    if (m <= gemeldet) return;
+    ruf('/hoehe', { tag: level, m: m }).then(function () { gemeldet = m; }).catch(function () {});
+  }
+
   function dauer(ms) {
     var z = Math.floor(ms / 100), m = Math.floor(z / 600), s = (z % 600) / 10;
     return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1);
   }
 
   function zeichne() {
-    var liste = $('rangliste'), reihen = daten ? daten[art] : [], ich = (Konto.name() || '').toLowerCase();
+    var endlos = wahl === 'endlos', liste = $('rangliste'), reihen = (daten && daten[endlos ? 'hoch' : art]) || [], ich = (Konto.name() || '').toLowerCase();
     liste.replaceChildren.apply(liste, reihen.map(function (z) {
       var li = document.createElement('li'), wert = document.createElement('b');
-      wert.textContent = art === 'schnell' ? dauer(z.ms) : z.fails + ' · ' + dauer(z.ms);
+      wert.textContent = endlos ? z.m + ' m' : art === 'schnell' ? dauer(z.ms) : z.fails + ' · ' + dauer(z.ms);
       li.append(z.n, wert);
       if (z.n.toLowerCase() === ich) li.className = 'ich';
       return li;
     }));
-    $('ranghinweis').textContent = Sprache.t(reihen.length ? 'Gewertet werden Runs mit Konto auf den Dauertürmen, vom ersten Sprung bis zur Krone.' : 'noch niemand oben. hol dir Platz 1.');
+    $('rangart').hidden = endlos;
+    var leer = endlos ? 'noch keine höhe eingetragen. hol dir Platz 1.' : 'noch niemand oben. hol dir Platz 1.';
+    var regel = endlos ? 'Gewertet wird die grösste Höhe mit Konto im endlosen Turm.' : 'Gewertet werden Runs mit Konto auf den Dauertürmen, vom ersten Sprung bis zur Krone.';
+    $('ranghinweis').textContent = Sprache.t(reihen.length ? regel : leer);
     document.querySelectorAll('#rangturm button, #rangart button').forEach(function (k) {
       k.classList.toggle('an', k.dataset.art === art || k.dataset.turm === wahl);
     });
@@ -42,7 +51,7 @@ var Rang = (function () {
     zeichne();
     if (!API) return;
     fetch(API + '/rang?tag=' + gefragt).then(function (a) { return a.json(); }).then(function (d) {
-      if (gefragt === wahl && d.schnell) { daten = d; zeichne(); }
+      if (gefragt === wahl && !d.fehler) { daten = d; zeichne(); }
     }).catch(function () {});
   }
 
@@ -66,5 +75,5 @@ var Rang = (function () {
     $('rangzu').onclick = function () { $('rang').hidden = true; };
   }
 
-  return { start: start, oben: oben, menue: menue };
+  return { start: start, oben: oben, hoehe: hoehe, menue: menue };
 })();
