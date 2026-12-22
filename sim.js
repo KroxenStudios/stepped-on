@@ -107,9 +107,12 @@ var Stapel = (function () {
       var decke = (band + 1) * BAND, neue = [], spitzen = [];
       while (y < decke) {
         var luecke = klemmt > 6 ? 52 : spanne(52, 74 + haerte * 28);
+        var ziel = typeof Wahrzeichen === 'undefined' ? null : Wahrzeichen.naechstes(y), rest = ziel ? ziel.geo * 20 - y : Infinity;
+        if (rest <= 100) luecke = rest;
+        else if (rest - luecke < 55) luecke = rest - 65;
         y += luecke;
-        var rast = y >= flagge;
-        var breit = rast ? 120 : spanne(64 - haerte * 22, 108 - haerte * 40) * (L.schmal || 1);
+        var sockel = luecke === rest ? ziel : null, rast = !!sockel || y >= flagge;
+        var breit = rast ? (klemmt > 12 ? 70 : 120) : spanne(64 - haerte * 22, 108 - haerte * 40) * (L.schmal || 1);
         if (r() < 0.28) seite = -seite;
         var alt = mitte, nah = feste.slice(-14);
         for (var v = 0, passt = false; v < 14 && !passt; v++) {
@@ -117,9 +120,11 @@ var Stapel = (function () {
           mitte = Math.max(breit / 2 + 6, Math.min(W - breit / 2 - 6, alt + seite * spanne(40, Math.max(70, 205 - luecke))));
           passt = deckelfrei(nah, mitte - breit / 2, mitte + breit / 2, y);
         }
-                var p = { x0: mitte - breit / 2, y0: y - 12, x1: mitte + breit / 2, y1: y, art: 'stein' };
+                if (sockel && klemmt > 8) { mitte = breit / 2 + 6 + r() * (W - breit - 12); passt = true; }
+        var p = { x0: mitte - breit / 2, y0: y - 12, x1: mitte + breit / 2, y1: y, art: 'stein' };
         var dorn = null;
         if (rast) p.art = 'fahne';
+        if (sockel) p.wahr = sockel;
         else if (y > 500 && r() < (L.keks || 0.08 * haerte)) {
           p.art = 'broesel';
         } else if (y > 320 && breit > 50 && r() < 0.14 + haerte * 0.3 + (L.stachel || 0) && klemmt < 4) {
@@ -132,7 +137,7 @@ var Stapel = (function () {
         zuletzt = p;
         if (dorn) spitzen.push(dorn);
         if (rast) {
-          fahnen.push({ x: mitte, y: y });
+          fahnen.push({ x: mitte, y: y, wahr: sockel });
           flagge = y + spanne(280, 360) + haerte * 120;
         }
         feste.push(p);

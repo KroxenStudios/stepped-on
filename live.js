@@ -136,7 +136,7 @@ var Live = (function () {
         g.fillStyle = 'hsl(' + l.h + ',80%,70%)';
         var rx = Math.max(40 * z.px, Math.min(z.breite - 40 * z.px, p[0]));
         var ry = hoch ? (150 + stapel * 11) * z.px : z.hoehe - (48 + stapel * 11) * z.px;
-        g.fillText((hoch ? '\u25b2 ' : '\u25bc ') + Sprache.wer(l.n) + ' ' + Math.max(0, Math.floor(l.y / 20)) + ' m', rx, ry);
+        g.fillText((hoch ? '\u25b2 ' : '\u25bc ') + Sprache.wer(l.n) + ' ' + Math.max(0, Math.floor(z.meter(l.y))) + ' m', rx, ry);
         return;
       }
       if (l.p.k && !l.p.d) {
@@ -161,7 +161,7 @@ var Live = (function () {
     start: function (o) { opt = o; an(); },
     neu: function () { if (opt) { ab(); nr = 0; an(); } },
     takt: takt, male: male, ziel: ziel, weiter: weiter,
-    hoehen: function () { return sichtbare().map(function (l) { return { m: l.y / 20, h: l.h }; }); },
+    hoehen: function () { return sichtbare().map(function (l) { return { m: Wahrzeichen.meter(l.y), h: l.h }; }); },
     chat: function (text) { schick({ t: 'chat', text: text }); },
     zahlen: function () {
       var alle = Object.keys(leute).length, s = sichtbare().length;
