@@ -55,17 +55,20 @@ var Rang = (function () {
     }).catch(function () {});
   }
 
-  function menue(tuerme, aktiv) {
+  function menue(tuerme, aktiv, heute) {
     [''].concat(Object.keys(tuerme)).forEach(function (id) {
       var a = document.createElement('a'), u = new URL(location.href);
       if (id) u.searchParams.set('level', id); else u.searchParams.delete('level');
       a.href = u.href;
-      a.textContent = Sprache.t(id ? tuerme[id].name : 'Heute');
+      var titel = Sprache.t(id ? tuerme[id].name : 'Heute'), bildchen = document.createElement('canvas'), schild = document.createElement('span');
+      schild.textContent = titel;
+      a.append(bildchen, schild);
       if (id === aktiv) a.className = 'an';
       $('turmwahl').appendChild(a);
+      Vorschau.kachel(bildchen, id || heute);
       if (!id) return;
       var k = document.createElement('button');
-      k.type = 'button'; k.dataset.turm = id; k.textContent = a.textContent;
+      k.type = 'button'; k.dataset.turm = id; k.textContent = titel;
       k.onclick = function () { wahl = id; lade(); };
       $('rangturm').appendChild(k);
     });
