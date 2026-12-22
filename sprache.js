@@ -8,6 +8,7 @@ var Sprache = (function () {
 
   var EN = {
     'Turm vom': 'Tower of',
+    'Schliessen': 'Close',
     'Rangliste': 'Ranks',
     'Mehr': 'More',
     'MEHR': 'MORE',

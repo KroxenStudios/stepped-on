@@ -324,6 +324,7 @@
       var fa = null;
       turm.fahnen.forEach(function (q) { if (Math.abs(q.y - s.y1) < 1.5) fa = q; });
       if (fa && fa.y > letzteFahne.y) {
+        var fund = Wahrzeichen.zwischen(letzteFahne.y, fa.y);
         letzteFahne = fa;
         var nr = turm.fahnen.indexOf(fa);
         stand.fahne = nr;
@@ -331,6 +332,7 @@
         Effekte.feier(fa.x, fa.y + 30, uhr, 40);
         melde(turm.weiter ? T_('Fahne {0}', nr) : T_('Fahne {0} von {1}', nr, turm.fahnen.length - 1), '#ffe066');
         hoeheMelden();
+        if (fund && turm.weiter) wissen(fund);
         [523, 659, 784].forEach(function (q, i) { setTimeout(function () { piep(q, 0.18, 'triangle', 0.07); }, i * 70); });
       }
     }
@@ -342,6 +344,21 @@
       [523, 659, 784, 1046, 1318].forEach(function (q, i) { setTimeout(function () { piep(q, 0.3, 'square', 0.05); }, i * 110); });
       setTimeout(zielBild, 900);
     }
+  }
+
+  function wissen(w) {
+    zieh = null;
+    druckEnde();
+    spielt = false;
+    el('wahrhoehe').textContent = w.m + ' m';
+    el('wahrname').textContent = w[Sprache.lang];
+    el('wahrtext').textContent = w.wissen[Sprache.lang];
+    el('wahr').hidden = false;
+    el('wahrzu').focus();
+  }
+  function wissenZu() {
+    el('wahr').hidden = true;
+    spielt = true;
   }
 
   var versatz = 0;
@@ -490,7 +507,7 @@
       var a = welt2bild(b.x0, b.y1), bb = (b.x1 - b.x0) * px, hh = (b.y1 - b.y0) * px;
       var zx = 0;
       if (b.art === 'broesel' && b.ab) zx = (Math.random() - 0.5) * 2 * dpr;
-      g.fillStyle = b.art === 'krone' ? '#ffd34d' : (b.art === 'fahne' || b.art === 'start') ? '#e8e2d0' : b.art === 'broesel' ? '#a5875f' : b.art === 'boden' ? '#2b2b3a' : b.heim ? '#7fd6e0' : '#cfd3e6';
+      g.fillStyle = b.art === 'krone' || b.wahr ? '#ffd34d' : (b.art === 'fahne' || b.art === 'start') ? '#e8e2d0' : b.art === 'broesel' ? '#a5875f' : b.art === 'boden' ? '#2b2b3a' : b.heim ? '#7fd6e0' : '#cfd3e6';
       rundeck(a[0] + zx, a[1], bb, hh, Math.min(4 * px, hh / 2));
       g.fill();
       g.fillStyle = 'rgba(0,0,0,0.18)';
@@ -512,6 +529,15 @@
         g.fillStyle = '#555'; g.fillRect(mx - px, a[1] - 34 * px, 2 * px, 34 * px);
         g.fillStyle = erreicht ? '#ffe066' : '#ff5a5a';
         g.beginPath(); g.moveTo(mx + px, a[1] - 34 * px); g.lineTo(mx + 18 * px, a[1] - 28 * px); g.lineTo(mx + px, a[1] - 22 * px); g.fill();
+      }
+      if (b.wahr) {
+        g.strokeStyle = 'rgba(255,211,77,0.55)'; g.lineWidth = dpr;
+        g.beginPath(); g.moveTo(0, a[1]); g.lineTo(a[0], a[1]); g.moveTo(a[0] + bb, a[1]); g.lineTo(B, a[1]); g.stroke();
+        g.fillStyle = '#ffd34d'; g.textAlign = 'center';
+        g.font = 'bold ' + (10 * px) + 'px ui-sans-serif, system-ui, sans-serif';
+        g.fillText(b.wahr[Sprache.lang] + '  ' + b.wahr.m + ' m', Math.max(90 * px, Math.min(B - 90 * px, a[0] + bb / 2)), a[1] + hh + 11 * px);
+        g.textAlign = 'left';
+        g.font = (9 * px) + 'px ui-monospace, monospace';
       }
       if (b.art === 'krone') {
         var kx = a[0] + bb / 2, ky = a[1] - 6 * px;
@@ -619,7 +645,8 @@
     var nr = turm.fahnen.indexOf(letzteFahne) + 1;
     while (turm.fahnen[nr] && turm.fahnen[nr].y < f.y) nr++;
     var nah = turm.fahnen[nr];
-    el('naechste').textContent = zuschauen || !nah ? '' : T_('noch {0} m bis Fahne {1}', Math.max(1, Math.ceil((nah.y - f.y) / 20)), nr);
+    var bisher = nah && Math.max(1, Math.ceil((nah.y - f.y) / 20));
+    el('naechste').textContent = zuschauen || !nah ? '' : nah.wahr ? T_('noch {0} m bis {1}', bisher, nah.wahr[Sprache.lang]) : T_('noch {0} m bis Fahne {1}', bisher, nr);
     if (ENDLOS) {
       Marken.frisch();
       var hier = wen ? wen.y / 20 : 0, vor = Marken.jagd(hier);
@@ -860,6 +887,7 @@
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && spielt && !zuschauen && el('vorhang').hidden && el('chatform').hidden && e.target === document.body) { e.preventDefault(); chatAuf(); return; }
     if (e.key !== 'Escape') return;
+    if (!el('wahr').hidden) { wissenZu(); return; }
     if (zuschauen) { el('zuende').click(); return; }
     if (!el('zieldeck').hidden) { el('zieldeck').hidden = true; return; }
     if (!el('ziel').hidden) { el('ziel').hidden = true; return; }
@@ -871,6 +899,7 @@
   el('vorhang').addEventListener('submit', function (e) { e.preventDefault(); if (!el('angemeldet').hidden) starten(); });
   Sprache.seite(document.body);
   el('sprachknopf').textContent = Sprache.lang === 'de' ? 'English' : 'Deutsch';
+  el('wahrzu').addEventListener('click', wissenZu);
   el('mehrauf').addEventListener('click', function () { el('mehr').hidden = false; });
   el('mehrzu').addEventListener('click', function () { el('mehr').hidden = true; });
   el('sprachknopf').addEventListener('click', function () {

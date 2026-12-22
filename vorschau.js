@@ -29,6 +29,7 @@ var Vorschau = (function () {
     turm.feste.forEach(function (b) {
       if (b.weg || !drin(b.y0, b.y1)) return;
       g.fillStyle = b.art === 'krone' ? '#ffd34d' : b.art === 'broesel' ? '#c29a68' : b.art === 'boden' ? '#2b2b3a' : b.heim ? '#7fd6e0' : '#dfe2f4';
+      if (b.wahr) g.fillStyle = '#ffd34d';
       g.fillRect(b.x0 * s, Y(b.y1), (b.x1 - b.x0) * s, Math.max(2, (b.y1 - b.y0) * s));
       if (b.art === 'fahne') {
         var mx = (b.x0 + b.x1) / 2 * s;

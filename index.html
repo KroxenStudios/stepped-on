@@ -101,6 +101,13 @@
   #vorhang .karte { flex: none; }
   #vorhang h1.name { font-size: 32px; margin-bottom: 8px; }
   #vorhang .karte button { padding-top: 9px; padding-bottom: 9px; }
+  #wahr { flex-direction: column; justify-content: space-between; box-sizing: border-box; padding: 16px; }
+  #wahr[hidden] { display: none; }
+  #wahr .karte { margin: auto 0; }
+  #wahrhoehe { font-size: 64px; font-weight: 800; color: #ffd34d; line-height: 1; }
+  #wahrname { font-size: 24px; margin: 6px 0 14px; }
+  #wahrtext { font-size: 16px; line-height: 1.55; margin: 0; }
+  #wahrzu { flex: none; min-height: 76px; font-size: 22px; }
   #dev { position: absolute; bottom: 52px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
 </style>
 </head>
@@ -168,6 +175,14 @@
       <button type="button" id="zielzu">Zurück</button>
     </div>
   </div>
+  <div class="deck" id="wahr" hidden>
+    <div class="karte">
+      <div id="wahrhoehe"></div>
+      <h2 id="wahrname"></h2>
+      <p id="wahrtext"></p>
+    </div>
+    <button type="button" id="wahrzu">Schliessen</button>
+  </div>
   <div class="deck" id="ziel" hidden>
     <div class="karte">
       <h1>OBEN</h1>
@@ -193,6 +208,7 @@
 <script src="live.js"></script>
 <script src="teilbild.js"></script>
 <script src="effekte.js"></script>
+<script src="wahrzeichen.js"></script>
 <script src="sim.js"></script>
 <script src="config.js"></script>
 <script src="konto.js"></script>

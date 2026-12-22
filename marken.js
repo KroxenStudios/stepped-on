@@ -72,6 +72,8 @@ var Marken = (function () {
     g.fillRect(x - 2 * z.dpr, first, 4 * z.dpr, fuss - first);
     g.fillStyle = 'rgba(255,255,255,0.3)';
     g.fillRect(x - 2 * z.dpr, wo(ich), 4 * z.dpr, fuss - wo(ich));
+    g.fillStyle = 'rgba(255,211,77,0.75)';
+    Wahrzeichen.alle.forEach(function (w) { if (w.m <= dach) g.fillRect(x - 5 * z.dpr, wo(w.m), 6 * z.dpr, z.dpr); });
     rek.forEach(function (q) { punkt(q.m, 2.4, q.m > rekord ? '#a9ccff' : 'rgba(160,205,255,0.4)'); });
     if (rek.length) punkt(rek[rek.length - 1].m, 3.6, '#ffd34d');
     g.fillStyle = '#ffe066';
