@@ -324,7 +324,6 @@
       var fa = null;
       turm.fahnen.forEach(function (q) { if (Math.abs(q.y - s.y1) < 1.5) fa = q; });
       if (fa && fa.y > letzteFahne.y) {
-        var fund = Wahrzeichen.zwischen(letzteFahne.y, fa.y);
         letzteFahne = fa;
         var nr = turm.fahnen.indexOf(fa);
         stand.fahne = nr;
@@ -332,9 +331,14 @@
         Effekte.feier(fa.x, fa.y + 30, uhr, 40);
         melde(turm.weiter ? T_('Fahne {0}', nr) : T_('Fahne {0} von {1}', nr, turm.fahnen.length - 1), '#ffe066');
         hoeheMelden();
-        if (fund && turm.weiter) wissen(fund);
         [523, 659, 784].forEach(function (q, i) { setTimeout(function () { piep(q, 0.18, 'triangle', 0.07); }, i * 70); });
       }
+    }
+    var fund = ENDLOS && Wahrzeichen.zwischen((stand.gesehen || 0) * 20, s.y1);
+    if (fund) {
+      stand.gesehen = fund.geo;
+      sichern();
+      wissen(fund);
     }
     if (s.art === 'krone' && !stand.oben) {
       stand.oben = { ms: performance.now() - laeuft, fails: stand.fails, benutzt: stand.benutzt };
@@ -729,7 +733,7 @@
   }
 
   function frischerRun() {
-    Object.assign(stand, { fails: 0, benutzt: 0, fahne: 0, oben: null, ms: 0 });
+    Object.assign(stand, { fails: 0, benutzt: 0, fahne: 0, gesehen: 0, oben: null, ms: 0 });
     sichern();
     laeuft = 0;
     letzteFahne = turm.fahnen[0];
