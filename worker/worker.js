@@ -42,13 +42,29 @@ async function ticketLesen(env, roh) {
   return neu.meta.changes ? t : null;
 }
 
-async function kontoWeg(req, env) {
+async function vomKontendienst(req, env) {
   const text = await req.text(), sig = req.headers.get('x-sig') || '';
-  if (text.length > 200 || !/^[0-9a-f]{64}$/.test(sig)) return antwort({ fehler: 'signatur' }, 401);
+  if (text.length > 200 || !/^[0-9a-f]{64}$/.test(sig)) return null;
   const roh = b64u(Uint8Array.from(sig.match(/../g), x => parseInt(x, 16)));
-  if (!(await pruefeSignatur(env.SSO_STAPEL, text, roh))) return antwort({ fehler: 'signatur' }, 401);
-  const { k, t } = JSON.parse(text);
-  if (!(Math.abs(Date.now() - t) < 300000) || !NAME.test(String(k))) return antwort({ fehler: 'werte' }, 400);
+  if (!(await pruefeSignatur(env.SSO_STAPEL, text, roh))) return null;
+  const daten = JSON.parse(text);
+  return Math.abs(Date.now() - daten.t) < 300000 ? daten : null;
+}
+
+async function zahlen(env, { von, bis }) {
+  if (![von, bis].every(Number.isFinite)) return antwort({ fehler: 'werte' }, 400);
+  const r = await env.DB.batch([
+    env.DB.prepare("select 'Wochenziel-Punkte' as de, 'Weekly goal dots' as en, count(*) as alle, coalesce(sum(t >= ?1 and t < ?2), 0) as neu from ziel").bind(von, bis),
+    env.DB.prepare("select 'Körper gerade' as de, 'Bodies right now' as en, count(*) as alle, null as neu from koerper"),
+    env.DB.prepare("select 'Bestzeiten' as de, 'Best runs' as en, count(*) as alle, null as neu from best"),
+    env.DB.prepare("select 'Konten im Endlos-Turm' as de, 'Accounts in the endless tower' as en, count(*) as alle, null as neu from hoehe"),
+    env.DB.prepare("select 'Höchster Endlos-Rekord (m)' as de, 'Highest endless record (m)' as en, coalesce(max(m), 0) as alle, null as neu from hoehe"),
+  ]);
+  return antwort({ zahlen: r.map(x => x.results[0]).map(z => [z.de, z.en, z.alle, z.neu]) });
+}
+
+async function kontoWeg(env, { k }) {
+  if (!NAME.test(String(k))) return antwort({ fehler: 'werte' }, 400);
   await env.DB.batch([['koerper', 'wer'], ['ziel', 'konto'], ['lauf', 'wer'], ['best', 'wer'], ['hoehe', 'wer']]
     .map(([tabelle, spalte]) => env.DB.prepare(`delete from ${tabelle} where ${spalte} = ?1`).bind(k))
     .concat(env.DB.prepare('insert or replace into gesperrt (konto, bis) values (?1, ?2)').bind(k, Date.now() + 12 * 3600e3)));
@@ -189,7 +205,11 @@ export default {
       return antwort(await zielStand(env, s.k, Date.now()));
     }
 
-    if (url.pathname === '/internal/konto-weg' && req.method === 'POST') return kontoWeg(req, env);
+    const innen = req.method === 'POST' && { '/internal/konto-weg': kontoWeg, '/internal/zahlen': zahlen }[url.pathname];
+    if (innen) {
+      const daten = await vomKontendienst(req, env);
+      return daten ? innen(env, daten) : antwort({ fehler: 'signatur' }, 401);
+    }
 
     if (url.pathname === '/sso' && req.method === 'POST') {
       let b;
