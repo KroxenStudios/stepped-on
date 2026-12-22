@@ -387,9 +387,18 @@
     if (e.prall > 120) piep(90 + Math.random() * 30, 0.05, 'square', 0.04);
     hochMerken();
   }
+  function hoeheBei(y) { return ENDLOS ? Wahrzeichen.meter(y) : y / 20; }
+  function ortVon(m) { return ENDLOS ? Wahrzeichen.ort(m) : m * 20; }
+  function zuendung(mehr) {
+    melde(T_('Rakete! +{0} m', Math.round(mehr)), '#ff9f43');
+    wackel = 12;
+    funken(f.x, f.y - R, 30, 34, 170);
+    piep(90, 0.9, 'sawtooth', 0.09, 900);
+  }
   function hochMerken() {
-    var m = f.y / 20;
+    var m = hoeheBei(f.y);
     if (m <= stand.rekord) return;
+    if (m - stand.rekord > 100) zuendung(m - stand.rekord);
     if (ENDLOS) vorbeigezogen(stand.rekord, m);
     stand.rekord = m;
   }
@@ -474,6 +483,17 @@
     g.fillStyle = verlauf;
     g.fillRect(0, 0, B, H);
 
+    var leer = ENDLOS ? Math.max(0, Math.min(1, Math.log(Math.max(1, hoeheBei(kamY + sichtH / 2)) / 4000) / Math.log(25))) : 0;
+    if (leer) {
+      g.fillStyle = 'rgba(0,0,6,' + leer * 0.88 + ')';
+      g.fillRect(0, 0, B, H);
+      g.fillStyle = 'rgba(255,255,255,' + Math.min(1, leer * 1.3) + ')';
+      steine.forEach(function (s, i) {
+        var sy = ((s.y * 7.3 - kamY * 0.08) % sichtH + sichtH) % sichtH;
+        g.fillRect((s.x * 3.7 + i * 11) % W * px, H - sy * px, (i % 7 ? 1 : 2) * dpr, (i % 7 ? 1 : 2) * dpr);
+      });
+    }
+
     g.save();
     if (wackel > 0) g.translate((Math.random() - 0.5) * wackel * dpr, (Math.random() - 0.5) * wackel * dpr);
 
@@ -489,11 +509,11 @@
     for (var m = Math.ceil(kamY / 200) * 200; m < kamY + sichtH; m += 200) {
       var q = welt2bild(0, m);
       g.fillRect(0, q[1], 6 * px, 1);
-      g.fillText((m / 20) + ' m', 9 * px, q[1] + 3 * px);
+      g.fillText(Math.round(hoeheBei(m)) + ' m', 9 * px, q[1] + 3 * px);
     }
 
     if (stand.rekord > 1) {
-      var rq = welt2bild(0, stand.rekord * 20);
+      var rq = welt2bild(0, ortVon(stand.rekord));
       g.strokeStyle = 'rgba(255,224,102,0.5)'; g.setLineDash([6 * dpr, 6 * dpr]); g.lineWidth = dpr;
       g.beginPath(); g.moveTo(0, rq[1]); g.lineTo(B, rq[1]); g.stroke(); g.setLineDash([]);
       g.fillStyle = 'rgba(255,224,102,0.8)';
@@ -600,7 +620,7 @@
       g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = dpr; g.setLineDash([4 * dpr, 6 * dpr]);
       g.beginPath(); g.arc(fp[0], fp[1], sr.reichweite * px, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     }
-    Live.male({ g: g, px: px, dpr: dpr, breite: B, hoehe: H, welt: welt2bild, block: block, flamme: function (l) { Effekte.flammen(g, welt2bild(l.x, l.y), R * px * 0.94, 0, 1, l.p.f, uhr); } }, zuschauen ? null : f);
+    Live.male({ meter: hoeheBei, g: g, px: px, dpr: dpr, breite: B, hoehe: H, welt: welt2bild, block: block, flamme: function (l) { Effekte.flammen(g, welt2bild(l.x, l.y), R * px * 0.94, 0, 1, l.p.f, uhr); } }, zuschauen ? null : f);
 
     if (f.seil && !f.tot && !zuschauen) {
       var s1 = welt2bild(f.x, f.y), s2 = welt2bild(f.seil.ax, f.seil.ay);
@@ -623,7 +643,7 @@
     g.restore();
     if (ENDLOS) {
       var wen = zuschauen ? Live.ziel() : f;
-      Marken.leiste({ g: g, px: px, dpr: dpr, breite: B, hoehe: H }, wen ? wen.y / 20 : 0, stand.rekord, Live.hoehen());
+      Marken.leiste({ g: g, px: px, dpr: dpr, breite: B, hoehe: H }, wen ? hoeheBei(wen.y) : 0, stand.rekord, Live.hoehen());
     }
 
     g.textAlign = 'center';
@@ -649,10 +669,10 @@
     el('naechste').textContent = zuschauen || !nah ? '' : nah.wahr ? T_('noch {0} m bis {1}', bisher, nah.wahr[Sprache.lang]) : T_('noch {0} m bis Fahne {1}', bisher, nr);
     if (ENDLOS) {
       Marken.frisch();
-      var hier = wen ? wen.y / 20 : 0, vor = Marken.jagd(hier);
+      var hier = wen ? hoeheBei(wen.y) : 0, vor = Marken.jagd(hier);
       el('jagd').textContent = vor ? T_('noch {0} m bis {1}', Math.max(1, Math.ceil(vor.m - hier)), Sprache.wer(vor.n)) : '';
     }
-    anzeige.hoehe.textContent = Math.max(0, Math.floor((wen ? wen.y : 0) / 20)) + ' m';
+    anzeige.hoehe.textContent = Math.max(0, Math.floor(hoeheBei(wen ? wen.y : 0))) + ' m';
     var zl = Live.zahlen();
     var rest = Math.ceil(f.doppelAb - uhr);
     el('doppel').textContent = zuschauen || !S.regeln.doppel.an ? '' : rest > 0 ? T_('doppelsprung in {0} s', rest) : T_('doppelsprung bereit');
@@ -726,7 +746,7 @@
 
   function bildTeilen() {
     var wo = location.protocol === 'file:' ? 'https://stapel-turm.kroxenstudios.workers.dev/' : location.origin + location.pathname;
-    Teilbild.teilen({ turm: turm, W: W, name: ich.name || 'du', rekord: stand.rekord, zeile: teiltext(), adresse: wo }, function () { melde(T_('kopiert'), '#9ef'); });
+    Teilbild.teilen({ turm: turm, W: W, name: ich.name || 'du', rekord: stand.rekord, hoch: ortVon(stand.rekord), zeile: teiltext(), adresse: wo }, function () { melde(T_('kopiert'), '#9ef'); });
   }
   document.getElementById('teilen').addEventListener('click', bildTeilen);
   document.getElementById('standteilen').addEventListener('click', bildTeilen);

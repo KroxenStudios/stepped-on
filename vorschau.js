@@ -64,7 +64,7 @@ var Vorschau = (function () {
     g.textAlign = 'right';
     var zuvor = 1e9;
     marken.slice().reverse().forEach(function (z) {
-      var y = z.m * 20;
+      var y = Wahrzeichen.ort(z.m);
       if (!drin(y, y) || zuvor - y < 14 / s * fein) return;
       zuvor = y;
       g.fillStyle = 'rgba(169,204,255,0.5)';
@@ -93,7 +93,7 @@ var Vorschau = (function () {
     if (!passend(gross.c)) return;
     uhr += dt;
     var turm = gross.turm, sicht = gross.c.height / massstab(gross.c), dach = turm.kopf;
-    if (dach === Infinity) dach = Math.max(2400, gross.hoch() * 20 + 500);
+    if (dach === Infinity) dach = Math.max(2400, Math.min(4800, gross.hoch() * 20 + 500));
     if (turm.weiter) turm.weiter(dach + 800);
     var weg = Math.max(0, dach - sicht + 80), dauer = Math.max(8, weg / 85);
     var p = (uhr % (dauer * 2)) / dauer;

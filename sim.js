@@ -107,7 +107,7 @@ var Stapel = (function () {
       var decke = (band + 1) * BAND, neue = [], spitzen = [];
       while (y < decke) {
         var luecke = klemmt > 6 ? 52 : spanne(52, 74 + haerte * 28);
-        var ziel = typeof Wahrzeichen === 'undefined' ? null : Wahrzeichen.naechstes(y), rest = ziel ? ziel.m * 20 - y : Infinity;
+        var ziel = typeof Wahrzeichen === 'undefined' ? null : Wahrzeichen.naechstes(y), rest = ziel ? ziel.geo * 20 - y : Infinity;
         if (rest <= 100) luecke = rest;
         else if (rest - luecke < 55) luecke = rest - 65;
         y += luecke;
@@ -120,7 +120,8 @@ var Stapel = (function () {
           mitte = Math.max(breit / 2 + 6, Math.min(W - breit / 2 - 6, alt + seite * spanne(40, Math.max(70, 205 - luecke))));
           passt = deckelfrei(nah, mitte - breit / 2, mitte + breit / 2, y);
         }
-                var p = { x0: mitte - breit / 2, y0: y - 12, x1: mitte + breit / 2, y1: y, art: 'stein' };
+                if (sockel && klemmt > 8) { mitte = breit / 2 + 6 + r() * (W - breit - 12); passt = true; }
+        var p = { x0: mitte - breit / 2, y0: y - 12, x1: mitte + breit / 2, y1: y, art: 'stein' };
         var dorn = null;
         if (rast) p.art = 'fahne';
         if (sockel) p.wahr = sockel;

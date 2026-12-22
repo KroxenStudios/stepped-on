@@ -12,15 +12,49 @@ var Wahrzeichen = (function () {
     [443, 'Empire State Building', 'Empire State Building', 'In gut einem Jahr gebaut, 1931 eröffnet. In die Spitze schlägt etwa 25 Mal pro Jahr der Blitz ein.', 'Built in little more than a year, opened 1931. Lightning hits the tip about 25 times a year.'],
     [632, 'Shanghai Tower', 'Shanghai Tower', 'Er verdreht sich nach oben um rund 120 Grad. So hat der Wind deutlich weniger Angriffsfläche.', 'It twists by about 120 degrees on the way up, which takes a good part of the wind load off.'],
     [828, 'Burj Khalifa', 'Burj Khalifa', 'Seit 2010 das höchste Gebäude der Welt. An der Spitze ist es ein paar Grad kühler als unten auf der Strasse.', 'The tallest building in the world since 2010. The top is a few degrees cooler than the street below.'],
-    [979, 'Salto Ángel', 'Angel Falls', 'Der höchste Wasserfall der Erde, in Venezuela. Viel Wasser kommt unten nur noch als Nebel an.', 'The highest waterfall on earth, in Venezuela. Much of the water arrives at the bottom as mist.']
-  ].map(function (z) { return { m: z[0], de: z[1], en: z[2], wissen: { de: z[3], en: z[4] } }; });
+    [979, 'Salto Ángel', 'Angel Falls', 'Der höchste Wasserfall der Erde, in Venezuela. Viel Wasser kommt unten nur noch als Nebel an.', 'The highest waterfall on earth, in Venezuela. Much of the water arrives at the bottom as mist.'],
+    [2962, 'Zugspitze', 'Zugspitze', 'Der höchste Berg Deutschlands. Gezählt wird ab Meeresspiegel, nicht ab dem Fuss des Bergs.', 'The highest mountain in Germany. The height counts from sea level, not from the foot of the mountain.'],
+    [4478, 'Matterhorn', 'Matterhorn', 'Erstmals 1865 bestiegen. Von den sieben Männern sind beim Abstieg vier tödlich abgestürzt.', 'First climbed in 1865. Four of the seven men fell to their death on the way down.'],
+    [4806, 'Mont Blanc', 'Mont Blanc', 'Der höchste Berg der Alpen. Oben liegt eine dicke Eiskappe, darum misst man jedes Mal etwas anderes.', 'The highest mountain in the Alps. A thick ice cap sits on top, so every survey gets a slightly different number.'],
+    [5895, 'Kilimandscharo', 'Kilimanjaro', 'Der höchste Berg Afrikas und ein alter Vulkan. Seine Gletscher schrumpfen seit über hundert Jahren.', 'The highest mountain in Africa and an old volcano. Its glaciers have been shrinking for more than a century.'],
+    [6190, 'Denali', 'Denali', 'Der höchste Berg Nordamerikas, in Alaska. Vom Fuss bis zum Gipfel ragt er weiter auf als der Everest.', 'The highest mountain in North America, in Alaska. From base to summit it rises further than Everest.'],
+    [6961, 'Aconcagua', 'Aconcagua', 'In Argentinien, der höchste Berg ausserhalb Asiens.', 'In Argentina, the highest mountain outside Asia.'],
+    [8611, 'K2', 'K2', 'Der zweithöchste Berg der Erde. Er gilt als deutlich gefährlicher als der Everest.', 'The second highest mountain on earth, considered far more dangerous than Everest.'],
+    [8849, 'Mount Everest', 'Mount Everest', 'Der höchste Punkt über dem Meer. Er wächst noch immer um ein paar Millimeter pro Jahr.', 'The highest point above sea level. It still grows a few millimetres every year.'],
+    [11000, 'Reiseflughöhe', 'Cruising altitude', 'Hier oben fliegen Verkehrsflugzeuge. Draussen sind um die -55 Grad und nicht mal ein Viertel vom Luftdruck unten.', 'This is where airliners fly. Outside it is around -55 degrees with less than a quarter of the air pressure at the ground.'],
+    [100000, 'Kármán-Linie', 'Kármán line', 'Die übliche Grenze zum Weltraum. Zum Fliegen ist die Luft hier viel zu dünn. Die USA zählen schon ab etwa 80 km.', 'The usual border to space. The air up here is far too thin to fly on. The US already counts from about 80 km.']
+  ].map(function (z) { return { m: z[0], geo: z[0], de: z[1], en: z[2], wissen: { de: z[3], en: z[4] } }; });
+  var ANLAUF = 60;
+  alle.forEach(function (w, i) {
+    if (w.m > 1000) w.geo = alle[i - 1].geo + ANLAUF;
+  });
+
+  function davor(passt) {
+    var i = alle.length;
+    while (i--) if (passt(alle[i])) return i;
+    return -1;
+  }
+  function rakete(a, b) { return !!b && b.m - a.m > b.geo - a.geo; }
+  function meter(y) {
+    var u = y / 20, i = davor(function (w) { return w.geo * 20 + 40 < y; });
+    if (i < 0) return u;
+    var a = alle[i], b = alle[i + 1];
+    return rakete(a, b) ? b.m - (b.geo - u) : a.m + (u - a.geo);
+  }
+  function ort(m) {
+    var i = davor(function (w) { return w.m <= m; });
+    if (i < 0) return m * 20;
+    var a = alle[i], b = alle[i + 1];
+    if (!rakete(a, b)) return (a.geo + m - a.m) * 20;
+    return m > b.m - (b.geo - a.geo) ? (b.geo - (b.m - m)) * 20 : a.geo * 20 + (m > a.m ? 40 : 0);
+  }
 
   function naechstes(y) {
-    for (var i = 0; i < alle.length; i++) if (alle[i].m * 20 > y) return alle[i];
+    for (var i = 0; i < alle.length; i++) if (alle[i].geo * 20 > y) return alle[i];
     return null;
   }
   function zwischen(von, bis) {
-    return alle.filter(function (w) { return w.m * 20 > von + 1 && w.m * 20 <= bis + 1; }).pop() || null;
+    return alle.filter(function (w) { return w.geo * 20 > von + 1 && w.geo * 20 <= bis + 1; }).pop() || null;
   }
-  return { alle: alle, naechstes: naechstes, zwischen: zwischen };
+  return { alle: alle, naechstes: naechstes, zwischen: zwischen, meter: meter, ort: ort };
 })();

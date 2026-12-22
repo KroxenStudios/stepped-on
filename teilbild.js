@@ -5,7 +5,7 @@ var Teilbild = (function () {
     var c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = B; c.height = H;
     var meine = d.turm.koerper.filter(function (k) { return k.n === d.name; });
-    var hoch = d.rekord * 20;
+    var hoch = d.hoch;
     var unten = 0, oben = Math.max(520, hoch + 90);
     if (oben - unten > 1500) unten = oben - 1500;
     var mass = Math.min(B / d.W, (H - KOPF - FUSS) / (oben - unten));

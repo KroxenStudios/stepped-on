@@ -47,7 +47,7 @@ var Marken = (function () {
     g.lineWidth = z.dpr;
     g.font = (8 * z.px) + 'px ui-sans-serif, system-ui, sans-serif';
     buendel(fremde(), 6).forEach(function (h) {
-      var y = h.m * 20;
+      var y = Wahrzeichen.ort(h.m);
       if (y < unten || y > oben) return;
       var p = z.welt(0, y), spitze = platz(h.m) === 1;
       g.strokeStyle = spitze ? 'rgba(255,211,77,0.65)' : 'rgba(160,205,255,0.32)';
@@ -60,12 +60,12 @@ var Marken = (function () {
   }
 
   function leiste(z, ich, rekord, andere) {
-    var g = z.g, rek = fremde(), dach = Math.max(50, rekord, ich);
-    rek.forEach(function (q) { dach = Math.max(dach, q.m); });
-    andere.forEach(function (q) { dach = Math.max(dach, q.m); });
+    var g = z.g, rek = fremde(), lage = function (m) { return Wahrzeichen.ort(Math.max(0, m)) / 20; };
+    var dach = Math.max(50, lage(rekord), lage(ich));
+    rek.concat(andere).forEach(function (q) { dach = Math.max(dach, lage(q.m)); });
     dach *= 1.06;
     var x = z.breite - 9 * z.px, fuss = z.hoehe - 70 * z.dpr, first = 125 * z.dpr;
-    var wo = function (m) { return fuss - (fuss - first) * Math.max(0, m) / dach; };
+    var stelle = function (u) { return fuss - (fuss - first) * u / dach; }, wo = function (m) { return stelle(lage(m)); };
     var punkt = function (m, rad, farbe) { g.fillStyle = farbe; g.beginPath(); g.arc(x, wo(m), rad * z.dpr, 0, Math.PI * 2); g.fill(); };
     g.save();
     g.fillStyle = 'rgba(8,8,16,0.45)';
@@ -73,7 +73,7 @@ var Marken = (function () {
     g.fillStyle = 'rgba(255,255,255,0.3)';
     g.fillRect(x - 2 * z.dpr, wo(ich), 4 * z.dpr, fuss - wo(ich));
     g.fillStyle = 'rgba(255,211,77,0.75)';
-    Wahrzeichen.alle.forEach(function (w) { if (w.m <= dach) g.fillRect(x - 5 * z.dpr, wo(w.m), 6 * z.dpr, z.dpr); });
+    Wahrzeichen.alle.forEach(function (w) { if (w.geo <= dach) g.fillRect(x - 5 * z.dpr, stelle(w.geo), 6 * z.dpr, z.dpr); });
     rek.forEach(function (q) { punkt(q.m, 2.4, q.m > rekord ? '#a9ccff' : 'rgba(160,205,255,0.4)'); });
     if (rek.length) punkt(rek[rek.length - 1].m, 3.6, '#ffd34d');
     g.fillStyle = '#ffe066';
