@@ -37,8 +37,38 @@ async function ticketLesen(env, roh) {
   if (!(await pruefeSignatur(env.SSO_STAPEL, teile[0], teile[1]))) return null;
   let t;
   try { t = JSON.parse(new TextDecoder().decode(ausB64u(teile[0]))); } catch { return null; }
-  if (t.z !== 'stapel' || !(t.e > Date.now()) || !NAME.test(String(t.k))) return null;
-  return t;
+  if (t.z !== 'stapel' || !(t.e > Date.now()) || !NAME.test(String(t.k)) || !/^[0-9a-f]{16}$/.test(String(t.n))) return null;
+  const neu = await env.DB.prepare('insert or ignore into tickets (n, bis) values (?1, ?2)').bind(t.n, t.e).run();
+  return neu.meta.changes ? t : null;
+}
+
+async function vomKontendienst(req, env) {
+  const text = await req.text(), sig = req.headers.get('x-sig') || '';
+  if (text.length > 200 || !/^[0-9a-f]{64}$/.test(sig)) return null;
+  const roh = b64u(Uint8Array.from(sig.match(/../g), x => parseInt(x, 16)));
+  if (!(await pruefeSignatur(env.SSO_STAPEL, text, roh))) return null;
+  const daten = JSON.parse(text);
+  return Math.abs(Date.now() - daten.t) < 300000 ? daten : null;
+}
+
+async function zahlen(env, { von, bis }) {
+  if (![von, bis].every(Number.isFinite)) return antwort({ fehler: 'werte' }, 400);
+  const r = await env.DB.batch([
+    env.DB.prepare("select 'Wochenziel-Punkte' as de, 'Weekly goal dots' as en, count(*) as alle, coalesce(sum(t >= ?1 and t < ?2), 0) as neu from ziel").bind(von, bis),
+    env.DB.prepare("select 'Körper gerade' as de, 'Bodies right now' as en, count(*) as alle, null as neu from koerper"),
+    env.DB.prepare("select 'Bestzeiten' as de, 'Best runs' as en, count(*) as alle, null as neu from best"),
+    env.DB.prepare("select 'Konten im Endlos-Turm' as de, 'Accounts in the endless tower' as en, count(*) as alle, null as neu from hoehe"),
+    env.DB.prepare("select 'Höchster Endlos-Rekord (m)' as de, 'Highest endless record (m)' as en, coalesce(max(m), 0) as alle, null as neu from hoehe"),
+  ]);
+  return antwort({ zahlen: r.map(x => x.results[0]).map(z => [z.de, z.en, z.alle, z.neu]) });
+}
+
+async function kontoWeg(env, { k }) {
+  if (!NAME.test(String(k))) return antwort({ fehler: 'werte' }, 400);
+  await env.DB.batch([['koerper', 'wer'], ['ziel', 'konto'], ['lauf', 'wer'], ['best', 'wer'], ['hoehe', 'wer']]
+    .map(([tabelle, spalte]) => env.DB.prepare(`delete from ${tabelle} where ${spalte} = ?1`).bind(k))
+    .concat(env.DB.prepare('insert or replace into gesperrt (konto, bis) values (?1, ?2)').bind(k, Date.now() + 12 * 3600e3)));
+  return antwort({ weg: k });
 }
 
 async function ausweis(env, roh) {
@@ -46,7 +76,9 @@ async function ausweis(env, roh) {
   if (teile.length !== 2 || !(await pruefeSignatur(env.SITZUNG_GEHEIM, teile[0], teile[1]))) return null;
   try {
     const s = JSON.parse(new TextDecoder().decode(ausB64u(teile[0])));
-    return s.e > Date.now() && NAME.test(String(s.k)) ? s : null;
+    if (!(s.e > Date.now()) || !NAME.test(String(s.k))) return null;
+    const weg = await env.DB.prepare('select bis from gesperrt where konto = ?1').bind(s.k).first();
+    return weg && s.e <= weg.bis ? null : s;
   } catch { return null; }
 }
 
@@ -99,6 +131,7 @@ async function aufraeumen(env, jetzt) {
   const leben = lebenMs(env);
   if (leben > 0) await env.DB.prepare('delete from koerper where t < ?1').bind(jetzt - leben * 2).run();
   await env.DB.prepare('delete from ziel where t < ?1').bind(jetzt - 56 * 86400000).run();
+  await env.DB.batch(['tickets', 'gesperrt'].map(t => env.DB.prepare(`delete from ${t} where bis < ?1`).bind(jetzt)));
 }
 
 export default {
@@ -170,6 +203,12 @@ export default {
       if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
       await punktGeben(env, s.k, Date.now());
       return antwort(await zielStand(env, s.k, Date.now()));
+    }
+
+    const innen = req.method === 'POST' && { '/internal/konto-weg': kontoWeg, '/internal/zahlen': zahlen }[url.pathname];
+    if (innen) {
+      const daten = await vomKontendienst(req, env);
+      return daten ? innen(env, daten) : antwort({ fehler: 'signatur' }, 401);
     }
 
     if (url.pathname === '/sso' && req.method === 'POST') {

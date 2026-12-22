@@ -3,7 +3,7 @@
   var leinwand = document.getElementById('welt'), g = leinwand.getContext('2d');
   var suche = new URLSearchParams(location.search);
   var DEV = suche.has('dev');
-  var API = suche.get('api') || window.STAPEL_API || '';
+  var API = window.STAPEL_API || '';
   var gast = false;
 
   var heute = new Date();
@@ -805,47 +805,12 @@
     einladungLaden();
   }
   function einAus(an) { ['login', 'neukonto', 'gast'].forEach(function (i) { el(i).disabled = !an; }); }
-  function mitKonto(aktion) {
-    var n = el('benutzer').value.trim().toLowerCase(), p = el('passwort').value;
-    if (!n || !p) { zeigeMeldung(T_('Name und Passwort eintragen.')); return; }
+  function mitKonto(eig) {
     zeigeMeldung(''); einAus(false);
-    aktion(n, p).then(function (d) {
-      einAus(true);
-      el('passwort').value = '';
-      if (d.recovery) {
-        el('codetext').textContent = d.recovery;
-        el('code').hidden = false;
-        el('codeok').onclick = function () { el('code').hidden = true; eingeloggt(d.username); };
-      } else eingeloggt(d.username);
-    }).catch(function (e) { einAus(true); zeigeMeldung(Konto.fehlerText(e && e.code)); });
+    Konto.anmelden(eig).catch(function (e) { einAus(true); zeigeMeldung(Konto.fehlerText((e && e.code) || 'netz')); });
   }
-  el('login').addEventListener('click', function () { mitKonto(Konto.anmelden); });
-  el('neukonto').addEventListener('click', function () { mitKonto(Konto.registrieren); });
-  el('vergessen').addEventListener('click', function () {
-    el('rname').value = el('benutzer').value;
-    el('rmeldung').hidden = true;
-    el('reset').hidden = false;
-  });
-  el('rzu').addEventListener('click', function () { el('reset').hidden = true; });
-  el('reset').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var n = el('rname').value.trim().toLowerCase(), c = el('rcode').value.trim(), p = el('rpw').value;
-    var sag = function (t) { el('rmeldung').textContent = t; el('rmeldung').hidden = false; };
-    if (!n || !c || !p) { sag(T_('Name, Code und neues Passwort eintragen.')); return; }
-    el('rlos').disabled = true;
-    Konto.wiederherstellen(n, c, p).then(function (d) {
-      el('rlos').disabled = false;
-      el('rcode').value = el('rpw').value = '';
-      el('reset').hidden = true;
-      el('codetext').textContent = d.recovery;
-      el('code').hidden = false;
-      el('codeok').onclick = function () { el('code').hidden = true; eingeloggt(d.username); };
-    }).catch(function (x) {
-      el('rlos').disabled = false;
-      sag(x && x.code === 'login_falsch' ? T_('Name oder Code falsch.') : Konto.fehlerText(x && x.code));
-    });
-  });
-  el('passwort').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); mitKonto(Konto.anmelden); } });
+  el('login').addEventListener('click', function () { mitKonto({}); });
+  el('neukonto').addEventListener('click', function () { mitKonto({ neu: true }); });
   el('gast').addEventListener('click', function () {
     gast = true;
     Live.neu();
@@ -868,12 +833,10 @@
   window.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && spielt && !zuschauen && el('vorhang').hidden && el('chatform').hidden && e.target === document.body) { e.preventDefault(); chatAuf(); return; }
     if (e.key !== 'Escape') return;
-    if (!el('reset').hidden) { el('reset').hidden = true; return; }
     if (zuschauen) { el('zuende').click(); return; }
     if (!el('zieldeck').hidden) { el('zieldeck').hidden = true; return; }
     if (!el('ziel').hidden) { el('ziel').hidden = true; return; }
     if (!el('rang').hidden) { el('rang').hidden = true; return; }
-    if (!el('code').hidden) return;
     if (!el('vorhang').hidden) { if (gestartet && (!el('angemeldet').hidden || gast)) starten(); return; }
     menue();
   });

@@ -117,40 +117,17 @@
       </div>
       <p class="klein" id="refhinweis" hidden>Du wurdest eingeladen. Erstelle ein Konto, dann zählt die Einladung.</p>
       <div id="anmeldung">
-        <input id="benutzer" maxlength="20" placeholder="KroxenStudios-Konto" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <input id="passwort" type="password" placeholder="Passwort" autocomplete="current-password">
         <div id="meldung" class="meldung" hidden></div>
-        <button type="button" id="login">Anmelden</button>
+        <button type="button" id="login">Mit KroxenStudios-Konto anmelden</button>
         <button type="button" class="leise" id="neukonto">Konto erstellen</button>
         <button type="button" class="leise" id="gast">Als Gast spielen (Körper nur bei dir)</button>
-        <button type="button" class="text" id="vergessen">Passwort vergessen?</button>
       </div>
       <button type="button" class="leise" id="zuschauen">Zuschauen</button>
       <button type="button" class="leise" id="standteilen" hidden>Stand teilen</button>
       <button type="button" class="leise" id="runreset" hidden>Run neu starten</button>
     </div>
-    <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener">About KroxenStudios</a><a href="datenschutz.html">Datenschutz</a><a href="#" id="sprachknopf">English</a></div>
+    <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="1em" height="1em" aria-hidden="true"><rect width="180" height="180" rx="28"/><path fill="#fff" d="M37.5 27h21v53.5H65L112.5 27H137L91.5 80.5l53 72h-24L79 97.5h-6.5l-14 14v41h-21z"/></svg> <span>About KroxenStudios</span></a><a href="datenschutz.html">Datenschutz</a><a href="#" id="sprachknopf">English</a></div>
   </form>
-  <form class="deck" id="reset" hidden>
-    <div class="karte">
-      <h1>ZURÜCKSETZEN</h1>
-      <p class="regel">Name, Wiederherstellungscode und neues Passwort. Danach bekommst du einen neuen Code.</p>
-      <input id="rname" maxlength="20" placeholder="KroxenStudios-Konto" autocapitalize="none" spellcheck="false">
-      <input id="rcode" placeholder="Code aus der Registrierung" autocomplete="off" spellcheck="false">
-      <input id="rpw" type="password" placeholder="Neues Passwort" autocomplete="new-password">
-      <div id="rmeldung" class="meldung" hidden></div>
-      <button type="submit" id="rlos">Passwort setzen</button>
-      <button type="button" class="leise" id="rzu">Zurück</button>
-    </div>
-  </form>
-  <div class="deck" id="code" hidden>
-    <div class="karte">
-      <h1>CODE</h1>
-      <p class="regel">Dein Wiederherstellungscode. Ohne ihn ist das Konto bei vergessenem Passwort weg.</p>
-      <div class="codebox" id="codetext"></div>
-      <button type="button" id="codeok">Gespeichert</button>
-    </div>
-  </div>
   <div class="deck" id="zieldeck" hidden>
     <div class="karte">
       <h1 id="zieltitel">WOCHENZIEL</h1>
