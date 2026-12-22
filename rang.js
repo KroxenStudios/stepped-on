@@ -1,5 +1,5 @@
 var Rang = (function () {
-  var API = new URLSearchParams(location.search).get('api') || window.STAPEL_API || '';
+  var API = window.STAPEL_API || '';
   var wahl = 'keks', art = 'schnell', daten = null, $ = function (i) { return document.getElementById(i); };
 
   function ruf(pfad, koerper) {

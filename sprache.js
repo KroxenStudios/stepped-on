@@ -19,7 +19,7 @@ var Sprache = (function () {
     'Du wurdest eingeladen. Erstelle ein Konto, dann zählt die Einladung.': 'You were invited. Create an account and the invite counts.',
     'KroxenStudios-Konto': 'KroxenStudios account',
     'Passwort': 'Password',
-    'Anmelden': 'Sign in',
+    'Mit KroxenStudios-Konto anmelden': 'Sign in with KroxenStudios account',
     'Konto erstellen': 'Create account',
     'Als Gast spielen (Körper nur bei dir)': 'Play as guest (your bodies stay local)',
     'Passwort vergessen?': 'Forgot password?',
