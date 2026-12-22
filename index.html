@@ -70,9 +70,27 @@
     .karte button.text { padding: 2px; margin-bottom: 4px; }
     .fuss { bottom: 6px; font-size: 11px; }
   }
-  #turmwahl, #rangturm, #rangart { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 8px; }
-  #turmwahl a, #rangturm button, #rangart button { width: auto; font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: #2a2a3c; color: #dde; text-decoration: none; }
-  #turmwahl a.an, #rangturm button.an, #rangart button.an { background: #ffd34d; color: #14141c; }
+  .schau { position: relative; height: clamp(120px, 33vh, 360px); border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #2e2e46; margin-bottom: 8px; }
+  #schaubild { display: block; width: 100%; height: 100%; }
+  .schrift { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 7px; text-align: left; font-size: 12px; background: linear-gradient(transparent, rgba(6,6,14,.9)); }
+  .schrift b { display: block; font-size: 15px; }
+  #schauinfo { opacity: .75; }
+  #turmwahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 8px; }
+  #turmwahl a { position: relative; height: clamp(42px, 8vh, 72px); border-radius: 9px; overflow: hidden; text-decoration: none; color: #fff; box-shadow: 0 0 0 1px #2e2e46; }
+  #turmwahl canvas { display: block; width: 100%; height: 100%; opacity: .7; }
+  #turmwahl span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 11px; font-weight: 700; padding: 2px 0; background: rgba(8,8,16,.72); }
+  #turmwahl a.an { box-shadow: 0 0 0 2px #ffd34d; }
+  #turmwahl a.an canvas, #turmwahl a:hover canvas { opacity: 1; }
+  #turmwahl a.an span { background: #ffd34d; color: #14141c; }
+  .wer { font-size: 13px; margin: 0 0 6px; }
+  .wer em { font-style: normal; color: #ffe066; }
+  .paar { display: flex; gap: 6px; margin-top: 6px; }
+  .paar button.leise { margin-top: 0; padding: 8px 4px; font-size: 13px; }
+  #mehrzu { margin-top: 10px; }
+  #mehr .fuss { position: static; transform: none; justify-content: center; margin-top: 14px; }
+  #rangturm, #rangart { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 8px; }
+  #rangturm button, #rangart button { width: auto; font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: #2a2a3c; color: #dde; text-decoration: none; }
+  #rangturm button.an, #rangart button.an { background: #ffd34d; color: #14141c; }
   #rang h1 { font-size: 30px; }
   #rangart[hidden] { display: none; }
   #rangliste { text-align: left; max-height: 40vh; overflow-y: auto; margin: 0 0 14px; padding-left: 34px; font-size: 14px; }
@@ -81,8 +99,8 @@
   #rangliste li.ich { color: #ffd34d; }
   #vorhang { flex-direction: column; justify-content: safe center; overflow-y: auto; padding: 8px 0; box-sizing: border-box; }
   #vorhang .karte { flex: none; }
-  #vorhang .fuss { position: static; transform: none; flex: none; margin-top: 10px; }
-  @media (max-height: 900px) { #vorhang h1.name { font-size: 32px; } #vorhang .regel { margin-bottom: 8px; line-height: 1.35; } #vorhang .karte input, #vorhang .karte button:not(.text) { padding: 8px 12px; margin-bottom: 4px; } #vorhang .datum { margin-bottom: 6px; } }
+  #vorhang h1.name { font-size: 32px; margin-bottom: 8px; }
+  #vorhang .karte button { padding-top: 9px; padding-bottom: 9px; }
   #dev { position: absolute; bottom: 52px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
 </style>
 </head>
@@ -90,7 +108,7 @@
 <div id="buehne">
   <canvas id="welt"></canvas>
   <div id="leiste">
-    <div><b id="hoehe">0 m</b><span id="naechste"></span><br>rekord <span id="rekord">0</span><br><span id="seil"></span><br><span id="doppel"></span></div>
+    <div><b id="hoehe">0 m</b><span id="naechste"></span><br>rekord <span id="rekord">0</span><br><span id="seil"></span><br><span id="doppel"></span><br><span id="jagd"></span></div>
     <div class="rechts">fails <span id="fails">0</span><br>körper im turm <span id="koerper">0</span></div>
   </div>
   <button type="button" id="zielhud" hidden><span id="zielzahl"></span><span class="balken"><i id="zielfuell"></i></span></button>
@@ -104,30 +122,38 @@
   <form class="deck" id="vorhang">
     <div class="karte">
       <h1 class="name">STEPPED ON</h1>
-      <div class="datum" id="turmzeile">Turm vom <span id="tagname"></span></div>
-      <nav id="turmwahl"></nav>
-      <button type="button" class="text" id="rangauf">All-time Rangliste</button>
-      <p class="regel">Ziehen, loslassen, springen. Der Boden ist tödlich.<br>Wer stirbt, bleibt liegen. <em>Für alle.</em><br>Jeder Fail baut den Weg nach oben.</p>
-      <p class="klein" id="lebenzeile"></p>
-      <button type="button" class="text" id="zielaufzeile" hidden></button>
-      <div id="angemeldet" hidden>
-        <p class="regel">angemeldet als <em id="kontoname"></em> <span class="badge" id="supbadge" hidden>Supporter</span></p>
-        <button type="submit" id="losknopf">Los</button>
-        <button type="button" class="leise" id="abmelden">Abmelden</button>
+      <div class="schau">
+        <canvas id="schaubild"></canvas>
+        <div class="schrift"><b id="turmzeile">Turm vom <span id="tagname"></span></b><span id="schauinfo"></span></div>
       </div>
+      <nav id="turmwahl"></nav>
       <p class="klein" id="refhinweis" hidden>Du wurdest eingeladen. Erstelle ein Konto, dann zählt die Einladung.</p>
+      <div id="angemeldet" hidden>
+        <p class="wer">angemeldet als <em id="kontoname"></em> <span class="badge" id="supbadge" hidden>Supporter</span></p>
+        <button type="submit" id="losknopf">Los</button>
+      </div>
       <div id="anmeldung">
         <div id="meldung" class="meldung" hidden></div>
         <button type="button" id="login">Mit KroxenStudios-Konto anmelden</button>
-        <button type="button" class="leise" id="neukonto">Konto erstellen</button>
-        <button type="button" class="leise" id="gast">Als Gast spielen (Körper nur bei dir)</button>
+        <div class="paar"><button type="button" class="leise" id="neukonto">Konto erstellen</button><button type="button" class="leise" id="gast">Als Gast spielen</button></div>
       </div>
-      <button type="button" class="leise" id="zuschauen">Zuschauen</button>
+      <div class="paar drei"><button type="button" class="leise" id="rangauf">Rangliste</button><button type="button" class="leise" id="zuschauen">Zuschauen</button><button type="button" class="leise" id="mehrauf">Mehr</button></div>
+    </div>
+  </form>
+  <div class="deck" id="mehr" hidden>
+    <div class="karte">
+      <h1 class="name">MEHR</h1>
+      <p class="regel">Ziehen, loslassen, springen. Der Boden ist tödlich.<br>Wer stirbt, bleibt liegen. <em>Für alle.</em><br>Jeder Fail baut den Weg nach oben.</p>
+      <p class="klein" id="lebenzeile"></p>
+      <button type="button" class="text" id="zielaufzeile" hidden></button>
       <button type="button" class="leise" id="standteilen" hidden>Stand teilen</button>
       <button type="button" class="leise" id="runreset" hidden>Run neu starten</button>
+      <button type="button" class="leise" id="abmelden" hidden>Abmelden</button>
+      <button type="button" class="leise" id="sprachknopf">English</button>
+      <button type="button" id="mehrzu">Zurück</button>
+      <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="1em" height="1em" aria-hidden="true"><rect width="180" height="180" rx="28"/><path fill="#fff" d="M37.5 27h21v53.5H65L112.5 27H137L91.5 80.5l53 72h-24L79 97.5h-6.5l-14 14v41h-21z"/></svg> <span>About KroxenStudios</span></a><a href="datenschutz.html">Datenschutz</a></div>
     </div>
-    <div class="fuss"><a href="https://kroxenstudios.github.io" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="1em" height="1em" aria-hidden="true"><rect width="180" height="180" rx="28"/><path fill="#fff" d="M37.5 27h21v53.5H65L112.5 27H137L91.5 80.5l53 72h-24L79 97.5h-6.5l-14 14v41h-21z"/></svg> <span>About KroxenStudios</span></a><a href="datenschutz.html">Datenschutz</a><a href="#" id="sprachknopf">English</a></div>
-  </form>
+  </div>
   <div class="deck" id="zieldeck" hidden>
     <div class="karte">
       <h1 id="zieltitel">WOCHENZIEL</h1>
@@ -171,6 +197,8 @@
 <script src="config.js"></script>
 <script src="konto.js"></script>
 <script src="rang.js"></script>
+<script src="marken.js"></script>
+<script src="vorschau.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

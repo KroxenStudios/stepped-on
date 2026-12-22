@@ -161,6 +161,7 @@ var Live = (function () {
     start: function (o) { opt = o; an(); },
     neu: function () { if (opt) { ab(); nr = 0; an(); } },
     takt: takt, male: male, ziel: ziel, weiter: weiter,
+    hoehen: function () { return sichtbare().map(function (l) { return { m: l.y / 20, h: l.h }; }); },
     chat: function (text) { schick({ t: 'chat', text: text }); },
     zahlen: function () {
       var alle = Object.keys(leute).length, s = sichtbare().length;

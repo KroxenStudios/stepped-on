@@ -8,7 +8,8 @@
 
   var heute = new Date();
   var LEVEL = S.tuerme[suche.get('level')] ? suche.get('level') : '';
-  var TAG = LEVEL || suche.get('tag') || [heute.getFullYear(), String(heute.getMonth() + 1).padStart(2, '0'), String(heute.getDate()).padStart(2, '0')].join('-');
+  var DATUM = suche.get('tag') || [heute.getFullYear(), String(heute.getMonth() + 1).padStart(2, '0'), String(heute.getDate()).padStart(2, '0')].join('-');
+  var TAG = LEVEL || DATUM, ENDLOS = TAG === 'endlos';
   var schluessel = 'stapel:' + TAG;
 
   var ich = {
@@ -371,7 +372,17 @@
   }
   function hochMerken() {
     var m = f.y / 20;
-    if (m > stand.rekord) stand.rekord = m;
+    if (m <= stand.rekord) return;
+    if (ENDLOS) vorbeigezogen(stand.rekord, m);
+    stand.rekord = m;
+  }
+  function vorbeigezogen(von, bis) {
+    var wer = Marken.ueberholt(von, bis);
+    if (!wer.length) return;
+    var erster = Marken.platz(bis) === 1;
+    melde(erster ? T_('du führst den endlosen turm an') : T_('{0} überholt, platz {1}', Sprache.wer(wer[0].n), Marken.platz(bis)), erster ? '#ffd34d' : '#a9ccff');
+    funken(f.x, f.y, erster ? 48 : 215, erster ? 30 : 14, 130);
+    [587, 880, 1175].forEach(function (q, i) { setTimeout(function () { piep(q, 0.16, 'triangle', 0.07); }, i * 65); });
   }
 
   function farbeZone(y) {
@@ -473,6 +484,7 @@
     }
 
     var unten = kamY - 40, oben = kamY + sichtH + 40;
+    if (ENDLOS) Marken.linien({ g: g, px: px, dpr: dpr, breite: B, welt: welt2bild }, unten, oben);
     turm.feste.forEach(function (b) {
       if (b.y1 < unten || b.y0 > oben || b.weg) return;
       var a = welt2bild(b.x0, b.y1), bb = (b.x1 - b.x0) * px, hh = (b.y1 - b.y0) * px;
@@ -583,6 +595,10 @@
 
     Effekte.vorne(buehne, zuschauen ? null : f, uhr, B, H);
     g.restore();
+    if (ENDLOS) {
+      var wen = zuschauen ? Live.ziel() : f;
+      Marken.leiste({ g: g, px: px, dpr: dpr, breite: B, hoehe: H }, wen ? wen.y / 20 : 0, stand.rekord, Live.hoehen());
+    }
 
     g.textAlign = 'center';
     g.font = 'bold ' + (13 * dpr) + 'px ui-sans-serif, system-ui, sans-serif';
@@ -604,6 +620,11 @@
     while (turm.fahnen[nr] && turm.fahnen[nr].y < f.y) nr++;
     var nah = turm.fahnen[nr];
     el('naechste').textContent = zuschauen || !nah ? '' : T_('noch {0} m bis Fahne {1}', Math.max(1, Math.ceil((nah.y - f.y) / 20)), nr);
+    if (ENDLOS) {
+      Marken.frisch();
+      var hier = wen ? wen.y / 20 : 0, vor = Marken.jagd(hier);
+      el('jagd').textContent = vor ? T_('noch {0} m bis {1}', Math.max(1, Math.ceil(vor.m - hier)), Sprache.wer(vor.n)) : '';
+    }
     anzeige.hoehe.textContent = Math.max(0, Math.floor((wen ? wen.y : 0) / 20)) + ' m';
     var zl = Live.zahlen();
     var rest = Math.ceil(f.doppelAb - uhr);
@@ -716,6 +737,8 @@
     zieh = null;
     spielt = false;
     el('losknopf').textContent = T_('Weiterspielen');
+    if (gast) el('gast').textContent = T_('Weiterspielen');
+    schauInfo();
     el('standteilen').hidden = false;
     el('runreset').hidden = !LEVEL;
     chatZu();
@@ -725,6 +748,7 @@
     gestartet = true;
     zuschauModus(false);
     Live.start(liveAn);
+    el('mehr').hidden = true;
     el('vorhang').hidden = true;
     spielt = true;
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
@@ -798,6 +822,7 @@
     gast = false;
     el('kontoname').textContent = name;
     el('angemeldet').hidden = false;
+    el('abmelden').hidden = false;
     el('anmeldung').hidden = true;
     el('refhinweis').hidden = true;
     Konto.sitzung().then(function () { supporterZeigen(); netz.holen(); Live.neu(); });
@@ -823,6 +848,8 @@
     Konto.abmelden();
     Live.neu();
     el('angemeldet').hidden = true;
+    el('abmelden').hidden = true;
+    el('mehr').hidden = true;
     el('anmeldung').hidden = false;
     ich.supporter = 0;
     el('supbadge').hidden = true;
@@ -837,19 +864,35 @@
     if (!el('zieldeck').hidden) { el('zieldeck').hidden = true; return; }
     if (!el('ziel').hidden) { el('ziel').hidden = true; return; }
     if (!el('rang').hidden) { el('rang').hidden = true; return; }
+    if (!el('mehr').hidden) { el('mehr').hidden = true; return; }
     if (!el('vorhang').hidden) { if (gestartet && (!el('angemeldet').hidden || gast)) starten(); return; }
     menue();
   });
   el('vorhang').addEventListener('submit', function (e) { e.preventDefault(); if (!el('angemeldet').hidden) starten(); });
   Sprache.seite(document.body);
   el('sprachknopf').textContent = Sprache.lang === 'de' ? 'English' : 'Deutsch';
-  el('sprachknopf').addEventListener('click', function (e) {
-    e.preventDefault();
+  el('mehrauf').addEventListener('click', function () { el('mehr').hidden = false; });
+  el('mehrzu').addEventListener('click', function () { el('mehr').hidden = true; });
+  el('sprachknopf').addEventListener('click', function () {
     var u = new URL(location.href);
     u.searchParams.set('lang', Sprache.lang === 'de' ? 'en' : 'de');
     location.href = u.href;
   });
-  Rang.menue(S.tuerme, LEVEL);
+  Rang.menue(S.tuerme, LEVEL, DATUM);
+  function schauInfo() {
+    var teile = [T_('rekord') + ' ' + Math.floor(stand.rekord) + ' m', T_('{0} körper', turm.koerper.length)];
+    var spitze = ENDLOS && Marken.alle()[Marken.alle().length - 1];
+    if (spitze) teile.push(T_('vorne: {0} mit {1} m', Sprache.wer(spitze.n), spitze.m));
+    el('schauinfo').textContent = teile.join(' · ');
+  }
+  if (ENDLOS) Marken.frisch();
+  schauInfo();
+  setInterval(function () { if (!el('vorhang').hidden) schauInfo(); }, 1500);
+  Vorschau.buehne({
+    c: el('schaubild'), turm: turm,
+    hoch: function () { var l = Marken.alle(); return Math.max(stand.rekord, ENDLOS && l.length ? l[l.length - 1].m : 0); },
+    marken: function () { return ENDLOS ? Marken.alle() : null; }
+  });
   el('refhinweis').hidden = !Konto.eingeladen();
   Konto.pruefen().then(function (n) { if (n) eingeloggt(n); });
   if (LEVEL) el('turmzeile').textContent = T_(S.tuerme[LEVEL].name);

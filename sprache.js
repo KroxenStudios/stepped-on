@@ -8,6 +8,15 @@ var Sprache = (function () {
 
   var EN = {
     'Turm vom': 'Tower of',
+    'Rangliste': 'Ranks',
+    'Mehr': 'More',
+    'MEHR': 'MORE',
+    'Als Gast spielen': 'Play as guest',
+    '{0} körper': '{0} bodies',
+    'vorne: {0} mit {1} m': 'leading: {0} at {1} m',
+    'noch {0} m bis {1}': '{0} m to {1}',
+    '{0} überholt, platz {1}': 'passed {0}, rank {1}',
+    'du führst den endlosen turm an': 'you lead the endless tower',
     'Ziehen, loslassen, springen. Der Boden ist tödlich.': 'Drag, release, jump. The ground kills.',
     'Wer stirbt, bleibt liegen.': 'Whoever dies stays there.',
     'Für alle.': 'For everyone.',
