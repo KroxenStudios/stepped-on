@@ -13,8 +13,15 @@ var Rang = (function () {
   }
 
   var wartet = Promise.resolve();
-  function start(level) { wartet = ruf('/lauf', { tag: level }).catch(function () {}); }
-  function oben(level) { wartet.then(function () { return ruf('/oben', { tag: level }); }).catch(function () {}); }
+  function start(level) {
+    Live.lauf();
+    wartet = ruf('/lauf', { tag: level }).catch(function () {});
+  }
+  function oben(level, daneben, zweiter) {
+    wartet.then(function () { return ruf('/oben', { tag: level }); }).catch(function () {
+      if (zweiter) daneben(); else setTimeout(oben, 2500, level, daneben, true);
+    });
+  }
 
   var gemeldet = 0;
   function hoehe(level, m) {
@@ -33,6 +40,7 @@ var Rang = (function () {
       var li = document.createElement('li'), wert = document.createElement('b');
       wert.textContent = endlos ? z.m + ' m' : art === 'schnell' ? dauer(z.ms) : z.fails + ' · ' + dauer(z.ms);
       li.append(z.n, wert);
+      li.onclick = function () { Treff.statistik(z.n); };
       if (z.n.toLowerCase() === ich) li.className = 'ich';
       return li;
     }));
@@ -78,5 +86,5 @@ var Rang = (function () {
     $('rangzu').onclick = function () { $('rang').hidden = true; };
   }
 
-  return { start: start, oben: oben, hoehe: hoehe, menue: menue };
+  return { dauer: dauer, start: start, oben: oben, hoehe: hoehe, menue: menue };
 })();

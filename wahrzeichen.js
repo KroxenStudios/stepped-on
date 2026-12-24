@@ -58,3 +58,4 @@ var Wahrzeichen = (function () {
   }
   return { alle: alle, naechstes: naechstes, zwischen: zwischen, meter: meter, ort: ort };
 })();
+if (typeof module !== 'undefined') module.exports = Wahrzeichen;

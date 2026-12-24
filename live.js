@@ -58,12 +58,15 @@ var Live = (function () {
       verlauf.push({ n: m.n, h: m.h, text: m.text, t: Date.now() });
       if (verlauf.length > 30) verlauf.shift();
       opt.zeile(verlauf);
-    } else if (m.t === 'chatNurKonto') opt.melde(Sprache.t('chatten geht nur mit konto'));
+    } else if (m.t === 'unbelegt') opt.melde(Sprache.t('höhe zählt nicht für die rangliste: run neu starten (Menü, Mehr)'));
+    else if (m.t === 'chatNurKonto') opt.melde(Sprache.t('chatten geht nur mit konto'));
   }
 
   function schick(was) {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(was));
   }
+
+  setInterval(function () { schick({ t: 'da' }); }, 40000);
 
   function takt(dt) {
     Object.keys(leute).forEach(function (id) {
@@ -158,8 +161,14 @@ var Live = (function () {
   }
 
   return {
-    start: function (o) { opt = o; an(); },
-    neu: function () { if (opt) { ab(); nr = 0; an(); } },
+    start: function (o, raum) {
+      opt = o;
+      if (raum !== undefined && raum !== nr) { ab(); nr = raum; }
+      an();
+    },
+    neu: function () { if (opt) { ab(); an(); } },
+    lauf: function () { schick({ t: 'lauf' }); },
+    nr: function () { return nr; },
     takt: takt, male: male, ziel: ziel, weiter: weiter,
     hoehen: function () { return sichtbare().map(function (l) { return { m: Wahrzeichen.meter(l.y), h: l.h }; }); },
     chat: function (text) { schick({ t: 'chat', text: text }); },
