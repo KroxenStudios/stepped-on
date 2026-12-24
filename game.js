@@ -906,7 +906,7 @@
     gast = false;
     el('kontoname').textContent = name;
     el('angemeldet').hidden = false;
-    el('abmelden').hidden = false;
+    el('abmelden').hidden = el('kontoseite').hidden = false;
     el('anmeldung').hidden = true;
     el('refhinweis').hidden = true;
     Konto.sitzung().then(function () { supporterZeigen(); netz.holen(); Live.neu(); });
@@ -928,11 +928,12 @@
     el('einladung').hidden = true;
     starten();
   });
+  el('kontoseite').addEventListener('click', Konto.einstellungen);
   el('abmelden').addEventListener('click', function () {
     Konto.abmelden();
     Live.neu();
     el('angemeldet').hidden = true;
-    el('abmelden').hidden = true;
+    el('abmelden').hidden = el('kontoseite').hidden = true;
     el('mehr').hidden = true;
     el('anmeldung').hidden = false;
     ich.supporter = 0;

@@ -88,6 +88,7 @@ var Konto = (function () {
     supporter: function () { return supporter; },
     eingeladen: function () { return !!lies(REF) && !lies(TOK); },
     einladungsCode: einladungsCode,
+    einstellungen: function () { zugang.then(function (z) { if (!window.open(z.seite, '_blank')) location.href = z.seite; }).catch(function () {}); },
     anmelden: anmelden, abmelden: abmelden, pruefen: pruefen,
     sitzung: sitzungHolen, fehlerText: fehlerText
   };

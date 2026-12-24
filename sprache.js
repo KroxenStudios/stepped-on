@@ -52,6 +52,7 @@ var Sprache = (function () {
     'Los': 'Go',
     'Weiterspielen': 'Resume',
     'Abmelden': 'Sign out',
+    'Konto-Einstellungen': 'Account settings',
     'Du wurdest eingeladen. Erstelle ein Konto, dann zählt die Einladung.': 'You were invited. Create an account and the invite counts.',
     'KroxenStudios-Konto': 'KroxenStudios account',
     'Passwort': 'Password',
