@@ -8,6 +8,7 @@ var Sprache = (function () {
 
   var EN = {
     'Turm vom': 'Tower of',
+    'Neue Version: lädt in einer Minute neu, dein Stand bleibt': 'Update: reloads in a minute, your progress stays',
     'Rakete! +{0} m': 'Rocket! +{0} m',
     'Schliessen': 'Close',
     'Rangliste': 'Ranks',

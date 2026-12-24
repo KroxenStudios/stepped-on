@@ -34,6 +34,14 @@
 
   if (turm.weiter) while (turm.fahnen.length <= (stand.fahne | 0)) turm.weiter(turm.feste[turm.feste.length - 1].y1 + 1200);
   var f = S.figur(W / 2, R), uhr = 0, kamY = 0, wackel = 0, letzteFahne = turm.fahnen[Math.min(stand.fahne | 0, turm.fahnen.length - 1)] || turm.fahnen[0], spielt = false, laeuft = 0;
+  var spur = Frisch.spur();
+  if (spur && spur.k !== schluessel) spur = null;
+  if (spur) {
+    if (turm.weiter) turm.weiter(spur.y + 2400);
+    f = S.figur(spur.x, spur.y + 1);
+    f.doppelAb = spur.doppel;
+    kamY = spur.kam;
+  }
   var zieh = null, splitter = [], meldungen = [], totSeit = -1;
   var px = 1, sichtH = 600, dpr = 1;
 
@@ -89,6 +97,7 @@
     druck.an = true;
     if (f.roll && uhr - druck.landung <= BREMSZEIT) f.roll.n = 1;
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
+    else if (ton.state === 'suspended') ton.resume();
     if (!spielt || f.tot || f.flug || zuschauen) return;
     leinwand.setPointerCapture(e.pointerId);
     zieh = { ax: e.clientX, ay: e.clientY, bx: e.clientX, by: e.clientY, t: performance.now(), sprung: !!f.steht };
@@ -186,7 +195,7 @@
     totSeit = -1;
   }
 
-  var serie = 0, gipfel = 0, klingel = 0, klingelBis = 0;
+  var serie = 0, gipfel = spur ? spur.y : 0, klingel = 0, klingelBis = 0;
   function funken(x, y, farbton, n, tempo) {
     for (var i = 0; i < n; i++) {
       var w = Math.random() * Math.PI * 2, v = tempo * (0.4 + Math.random());
@@ -947,7 +956,24 @@
     marken: function () { return ENDLOS ? Marken.alle() : null; }
   });
   el('refhinweis').hidden = !Konto.eingeladen();
-  Konto.pruefen().then(function (n) { if (n) eingeloggt(n); });
+  Konto.pruefen().then(function (n) {
+    if (n) eingeloggt(n);
+    if (!spur || gestartet || zuschauen) return;
+    if (spur.wo === 'schau') el('zuschauen').click();
+    else if (spur.wo === 'spiel' && spur.gast) el('gast').click();
+    else if (spur.wo === 'spiel' && n) starten();
+  });
+  Frisch.halte({
+    ruhig: function () {
+      if (zieh || el('chattext').value) return false;
+      if (!document.hidden && !(el('wahr').hidden && el('ziel').hidden)) return false;
+      return !gestartet || !!(f.steht && !f.tot && !f.roll && !f.flug && !f.steht.heim && f.steht.art !== 'broesel');
+    },
+    packe: function () {
+      sichern();
+      return { k: schluessel, x: f.x, y: f.y, kam: kamY, doppel: Math.max(0, f.doppelAb - uhr), gast: gast, wo: zuschauen ? 'schau' : el('vorhang').hidden ? 'spiel' : 'menue' };
+    }
+  });
   if (LEVEL) el('turmzeile').textContent = T_(S.tuerme[LEVEL].name);
   else el('tagname').textContent = Sprache.lang === 'de' ? TAG.split('-').reverse().join('.') : TAG;
 
