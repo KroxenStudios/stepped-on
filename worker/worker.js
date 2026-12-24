@@ -1,5 +1,7 @@
 import { Raum as Zimmer } from './raum.js';
 import { DAUERTUERME, laufStart, laufFail, laufOben, hoeheMerken, ranglisten } from './rang.js';
+import { online, statistik, profil, todZaehlen } from './zahlen.js';
+import { zielStand, punktGeben } from './ziel.js';
 
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'content-type': 'application/json' };
 const TAGFORM = new RegExp('^(\\d{4}-\\d{2}-\\d{2}|' + DAUERTUERME.join('|') + ')$');
@@ -65,7 +67,7 @@ async function zahlen(env, { von, bis }) {
 
 async function kontoWeg(env, { k }) {
   if (!NAME.test(String(k))) return antwort({ fehler: 'werte' }, 400);
-  await env.DB.batch([['koerper', 'wer'], ['ziel', 'konto'], ['lauf', 'wer'], ['best', 'wer'], ['hoehe', 'wer']]
+  await env.DB.batch([['koerper', 'wer'], ['ziel', 'konto'], ['lauf', 'wer'], ['best', 'wer'], ['hoehe', 'wer'], ['beweis', 'wer'], ['werte', 'wer'], ['abzeichen', 'konto']]
     .map(([tabelle, spalte]) => env.DB.prepare(`delete from ${tabelle} where ${spalte} = ?1`).bind(k))
     .concat(env.DB.prepare('insert or replace into gesperrt (konto, bis) values (?1, ?2)').bind(k, Date.now() + 12 * 3600e3)));
   return antwort({ weg: k });
@@ -91,33 +93,6 @@ export class Raum extends Zimmer {
   constructor(state, env) { super(state, env, ausweis); }
 }
 
-const WOCHE0 = Date.UTC(2026, 11, 7);
-
-function zielZeitraum(env, jetzt) {
-  const tage = Math.max(1, +env.ZIEL_TAGE || 7), laenge = tage * 86400000;
-  const nr = Math.floor((jetzt - WOCHE0) / laenge);
-  return { nr, start: WOCHE0 + nr * laenge, ende: WOCHE0 + (nr + 1) * laenge, ziel: Math.max(1, +env.ZIEL_ANZAHL || 250) };
-}
-
-async function zielStand(env, konto, jetzt) {
-  const z = zielZeitraum(env, jetzt);
-  const n = await env.DB.prepare('select count(*) as c from ziel where periode = ?1').bind(z.nr).first();
-  let platz = 0;
-  if (konto) {
-    const m = await env.DB.prepare('select t from ziel where periode = ?1 and konto = ?2').bind(z.nr, konto).first();
-    if (m) {
-      const v = await env.DB.prepare('select count(*) as c from ziel where periode = ?1 and (t < ?2 or (t = ?2 and konto <= ?3))').bind(z.nr, m.t, konto).first();
-      platz = v ? v.c : 0;
-    }
-  }
-  return { anzahl: n ? n.c : 0, ziel: z.ziel, start: z.start, ende: z.ende, platz };
-}
-
-async function punktGeben(env, konto, jetzt) {
-  const z = zielZeitraum(env, jetzt);
-  await env.DB.prepare('insert or ignore into ziel (periode, konto, t) values (?1, ?2, ?3)').bind(z.nr, konto, jetzt).run();
-}
-
 function lebenMs(env) {
   const v = env.KOERPER_LEBEN_MS === undefined ? 7200000 : +env.KOERPER_LEBEN_MS;
   return v >= 0 ? v : 7200000;
@@ -131,6 +106,7 @@ async function aufraeumen(env, jetzt) {
   const leben = lebenMs(env);
   if (leben > 0) await env.DB.prepare('delete from koerper where t < ?1').bind(jetzt - leben * 2).run();
   await env.DB.prepare('delete from ziel where t < ?1').bind(jetzt - 56 * 86400000).run();
+  await env.DB.prepare('delete from live where t < ?1').bind(jetzt - 3600000).run();
   await env.DB.batch(['tickets', 'gesperrt'].map(t => env.DB.prepare(`delete from ${t} where bis < ?1`).bind(jetzt)));
 }
 
@@ -171,6 +147,13 @@ export default {
       return antwort(await ranglisten(env.DB, tag));
     }
 
+    if (url.pathname === '/online' && req.method === 'GET') return antwort(await online(env.DB, Date.now()));
+    if (url.pathname === '/statistik' && req.method === 'GET') return antwort(await statistik(env.DB, Date.now()));
+    if (url.pathname === '/profil' && req.method === 'GET') {
+      const n = url.searchParams.get('n') || '', p = NAME.test(n.toLowerCase()) && await profil(env.DB, n);
+      return p ? antwort(p) : antwort({ fehler: 'unbekannt' }, 404);
+    }
+
     if ((url.pathname === '/lauf' || url.pathname === '/oben') && req.method === 'POST') {
       const s = await sitzungLesen(env, req);
       if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
@@ -181,7 +164,7 @@ export default {
         return antwort({ ok: true });
       }
       const wertung = await laufOben(env.DB, s, b.tag, Date.now());
-      return wertung ? antwort(wertung) : antwort({ fehler: 'kein_lauf' }, 409);
+      return antwort(wertung, wertung.fehler ? 409 : 200);
     }
 
     if (url.pathname === '/hoehe' && req.method === 'POST') {
@@ -189,8 +172,7 @@ export default {
       if (!s) return antwort({ fehler: 'nicht_angemeldet' }, 401);
       const b = await req.json().catch(() => null);
       if (!b || b.tag !== 'endlos' || !Number.isInteger(b.m) || b.m < 1 || b.m > 1e6) return antwort({ fehler: 'werte' }, 400);
-      await hoeheMerken(env.DB, s, b.m);
-      return antwort({ ok: true });
+      return antwort({ m: await hoeheMerken(env.DB, s, b.m) });
     }
 
     if (url.pathname === '/ziel' && req.method === 'GET') {
@@ -233,6 +215,7 @@ export default {
       if (viele && viele.c > 40) return antwort({ fehler: 'langsam' }, 429);
       await env.DB.prepare('insert into koerper (tag, x, y, n, h, t, wer, s) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
         .bind(k.tag, Math.round(k.x * 10) / 10, Math.round(k.y * 10) / 10, s.u, Math.round(+k.h || 0) % 360, jetzt, s.k, s.w ? 1 : 0).run();
+      await todZaehlen(env.DB, s, jetzt);
       await punktGeben(env, s.k, jetzt);
       const leben = lebenMs(env);
       if (leben > 0 && Math.random() < 0.05) await env.DB.prepare('delete from koerper where t < ?1').bind(jetzt - leben * 2).run();

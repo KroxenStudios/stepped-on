@@ -86,7 +86,12 @@
 
     <p><b>All-time Rangliste (Dauertürme):</b> Startest du mit Konto einen Run auf einem Dauerturm, speichern wir Startzeit und
       Zahl der Fails. Erreichst du die Krone, speichern wir dauerhaft deinen Benutzernamen, Anzeigenamen, deine beste Zeit und
-      deinen Run mit den wenigsten Fails. Anzeigename, Zeit und Fails sind öffentlich sichtbar. Auf Wunsch löschen wir den Eintrag. Im endlosen Turm speichern wir stattdessen Benutzername, Anzeigename und deine grösste Höhe.</p>
+      deinen Run mit den wenigsten Fails. Anzeigename, Zeit und Fails sind öffentlich sichtbar. Auf Wunsch löschen wir den Eintrag. Im endlosen Turm speichern wir stattdessen Benutzername, Anzeigename und deine grösste Höhe.
+      Gegen Schummeln prüft der Server während des Spiels anhand deiner Live-Position, ob der Aufstieg möglich ist. Gespeichert werden dafür je Turm nur die grösste
+      belegte Höhe, der Zeitpunkt und die Anzahl Stürze, nicht der Weg.</p>
+    <p><b>Statistik:</b> Mit Konto zählen wir deine Fails und erreichten Kronen und merken uns, seit wann. Zusammen mit deinen Bestwerten und der Anzahl erreichter Wochenziele
+      (Abzeichen, bleibt dauerhaft) sind diese Zahlen unter deinem Anzeigenamen für alle sichtbar. Löschst du dein Konto, löschen wir sie mit. Ausserdem zählen wir je Turm, wie viele gerade
+      spielen oder zuschauen (ohne Namen).</p>
 
     <h2>Live-Spiel, Zuschauen und Chat</h2>
     <p>Beim Spielen und Zuschauen baut dein Browser eine dauerhafte Verbindung (WebSocket) zu unserem Server auf, damit du
@@ -178,7 +183,12 @@
 
     <p><b>All-time leaderboard (permanent towers):</b> If you start a run on a permanent tower with an account, we store start
       time and number of fails. When you reach the crown we permanently store your user name, display name, best time and your
-      run with the fewest fails. Display name, time and fails are publicly visible. On request we delete the entry. In the endless tower we store user name, display name and your greatest height instead.</p>
+      run with the fewest fails. Display name, time and fails are publicly visible. On request we delete the entry. In the endless tower we store user name, display name and your greatest height instead.
+      Against cheating the server checks during play, using your live position, whether the climb is possible. For this we store only the greatest proven height,
+      the time and the number of falls per tower, not the path.</p>
+    <p><b>Stats:</b> With an account we count your fails and crowns and note since when. Together with your bests and the number of weekly goals reached
+      (badge, kept permanently) these numbers are visible to everyone under your display name. If you delete your account, we delete them too. We also count how many people
+      are playing or watching per tower (without names).</p>
 
     <h2>Live play, spectating and chat</h2>
     <p>While you play or spectate, your browser keeps a permanent connection (WebSocket) to our server so that you see others

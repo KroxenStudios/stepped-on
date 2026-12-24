@@ -173,13 +173,20 @@
       var w = Math.random() * Math.PI * 2, v = 60 + Math.random() * 260;
       splitter.push({ x: f.x, y: f.y, vx: Math.cos(w) * v, vy: Math.sin(w) * v + 120, t: uhr, h: ich.farbe, gr: 2 + Math.random() * 3 });
     }
-    var k = S.neuerKoerper(turm, f.x, f.y, ich.name || 'du', ich.farbe, Date.now(), ich.supporter);
+    hinterlassen(f.y);
+    if (navigator.vibrate) navigator.vibrate(40);
+  }
+
+  function hinterlassen(y) {
+    var k = S.neuerKoerper(turm, f.x, y, ich.name || 'du', ich.farbe, Date.now(), ich.supporter);
     bekannt[k.t + ':' + k.n + ':' + Math.round(k.x)] = 1;
     stand.fails++;
     sichern();
     netz.melden(k);
     hoeheMelden();
-    if (navigator.vibrate) navigator.vibrate(40);
+  }
+  function fahnenplatz() {
+    return turm.fahnen.some(function (q) { return Math.abs(q.x - f.x) < 34 && f.y > q.y - 14 && f.y < q.y + 44; });
   }
 
   function hoeheMelden() {
@@ -296,7 +303,11 @@
     [660, 990].forEach(function (q, i) { setTimeout(function () { piep(q, 0.14, 'square', 0.05); }, i * 80); });
   }
   function nochmalVonFahne() {
-    if (!spielt || zuschauen || f.tot) return;
+    if (!spielt || zuschauen || f.tot || f.flug) return;
+    if (!fahnenplatz()) {
+      funken(f.x, f.y, ich.farbe, 14, 90);
+      hinterlassen(f.steht ? f.y - 3 : f.y);
+    }
     aufstehen();
     zieh = null;
     Effekte.aus();
@@ -352,7 +363,7 @@
     if (s.art === 'krone' && !stand.oben) {
       stand.oben = { ms: performance.now() - laeuft, fails: stand.fails, benutzt: stand.benutzt };
       sichern();
-      if (LEVEL && !gast && !DEV) Rang.oben(LEVEL);
+      if (LEVEL && !gast && !DEV) Rang.oben(LEVEL, function () { melde(T_('run nicht gewertet, die verbindung hat gefehlt'), '#ffb08a'); });
       Effekte.feier(f.x, f.y + 10, uhr, 120);
       [523, 659, 784, 1046, 1318].forEach(function (q, i) { setTimeout(function () { piep(q, 0.3, 'square', 0.05); }, i * 110); });
       setTimeout(zielBild, 900);
@@ -487,6 +498,8 @@
     return m + ' min';
   }
 
+  function golden() { return !!zielDaten && zielDaten.goldBis > jetztS(); }
+
   function male() {
     var B = leinwand.width, H = leinwand.height;
     var z = turm.farbeBei ? turm.farbeBei(kamY + sichtH / 2) : turm.farbe || farbeZone(kamY + sichtH / 2);
@@ -495,6 +508,15 @@
     verlauf.addColorStop(1, 'hsl(' + z[0] + ',' + z[1] + '%,' + z[2] + '%)');
     g.fillStyle = verlauf;
     g.fillRect(0, 0, B, H);
+
+    if (golden()) {
+      var glanz = g.createLinearGradient(0, H, B, 0);
+      glanz.addColorStop(0, 'rgba(255,190,60,0.05)');
+      glanz.addColorStop(0.35 + 0.3 * Math.sin(uhr * 0.5), 'rgba(255,205,90,0.26)');
+      glanz.addColorStop(1, 'rgba(255,170,40,0.08)');
+      g.fillStyle = glanz;
+      g.fillRect(0, 0, B, H);
+    }
 
     var leer = ENDLOS ? Math.max(0, Math.min(1, Math.log(Math.max(1, hoeheBei(kamY + sichtH / 2)) / 4000) / Math.log(25))) : 0;
     if (leer) {
@@ -540,7 +562,7 @@
       var a = welt2bild(b.x0, b.y1), bb = (b.x1 - b.x0) * px, hh = (b.y1 - b.y0) * px;
       var zx = 0;
       if (b.art === 'broesel' && b.ab) zx = (Math.random() - 0.5) * 2 * dpr;
-      g.fillStyle = b.art === 'krone' || b.wahr ? '#ffd34d' : (b.art === 'fahne' || b.art === 'start') ? '#e8e2d0' : b.art === 'broesel' ? '#a5875f' : b.art === 'boden' ? '#2b2b3a' : b.heim ? '#7fd6e0' : '#cfd3e6';
+      g.fillStyle = b.art === 'krone' || b.wahr ? '#ffd34d' : (b.art === 'fahne' || b.art === 'start') ? '#e8e2d0' : b.art === 'broesel' ? '#a5875f' : b.art === 'boden' ? '#2b2b3a' : b.heim ? '#7fd6e0' : golden() ? '#f0c850' : '#cfd3e6';
       rundeck(a[0] + zx, a[1], bb, hh, Math.min(4 * px, hh / 2));
       g.fill();
       g.fillStyle = 'rgba(0,0,0,0.18)';
@@ -689,7 +711,7 @@
     var zl = Live.zahlen();
     var rest = Math.ceil(f.doppelAb - uhr);
     el('doppel').textContent = zuschauen || !S.regeln.doppel.an ? '' : rest > 0 ? T_('doppelsprung in {0} s', rest) : T_('doppelsprung bereit');
-    el('liveleiste').textContent = [zl.spielen ? T_('{0} live', zl.spielen) : '', zl.schauen ? T_('{0} schauen zu', zl.schauen) : ''].filter(Boolean).join(' · ');
+    el('liveleiste').textContent = [Treff.online() ? T_('{0} online', Treff.online()) : '', zl.spielen ? T_('{0} live', zl.spielen) : '', zl.schauen ? T_('{0} schauen zu', zl.schauen) : ''].filter(Boolean).join(' · ');
     el('zuname').textContent = !zuschauen ? '' : wen ? T_('Du schaust {0} zu', Sprache.wer(wen.n)) : T_('niemand da zum zuschauen');
     anzeige.rekord.textContent = Math.floor(stand.rekord) + (turm.weiter ? '' : ' / ' + Math.floor(turm.kopf / 20)) + ' m';
     anzeige.fails.textContent = stand.fails;
@@ -868,12 +890,14 @@
     e.stopPropagation();
     if (e.key === 'Escape') chatZu();
   });
-  el('zuschauen').addEventListener('click', function () {
+  function schauLos(raum) {
     el('vorhang').hidden = true;
     spielt = true;
     zuschauModus(true);
-    Live.start(liveAn);
-  });
+    Live.start(liveAn, raum);
+  }
+  Treff.start({ tuerme: S.tuerme, tag: TAG, heute: DATUM, schau: schauLos });
+  el('liveleiste').addEventListener('click', function () { if (!zuschauen) menue(); el('zuschauen').click(); });
   el('zurueckblaettern').addEventListener('click', function () { Live.weiter(-1); });
   el('vorblaettern').addEventListener('click', function () { Live.weiter(1); });
   el('zuende').addEventListener('click', function () { zuschauModus(false); spielt = false; el('vorhang').hidden = false; });
@@ -924,6 +948,8 @@
     if (zuschauen) { el('zuende').click(); return; }
     if (!el('zieldeck').hidden) { el('zieldeck').hidden = true; return; }
     if (!el('ziel').hidden) { el('ziel').hidden = true; return; }
+    if (!el('statistik').hidden) { el('statistik').hidden = true; return; }
+    if (!el('live').hidden) { el('live').hidden = true; return; }
     if (!el('rang').hidden) { el('rang').hidden = true; return; }
     if (!el('mehr').hidden) { el('mehr').hidden = true; return; }
     if (!el('vorhang').hidden) { if (gestartet && (!el('angemeldet').hidden || gast)) starten(); return; }
@@ -958,8 +984,10 @@
   el('refhinweis').hidden = !Konto.eingeladen();
   Konto.pruefen().then(function (n) {
     if (n) eingeloggt(n);
-    if (!spur || gestartet || zuschauen) return;
-    if (spur.wo === 'schau') el('zuschauen').click();
+    if (gestartet || zuschauen) return;
+    if (suche.has('schau') && !spur) schauLos(Math.min(4, Math.max(0, suche.get('schau') | 0)));
+    if (!spur) return;
+    if (spur.wo === 'schau') schauLos();
     else if (spur.wo === 'spiel' && spur.gast) el('gast').click();
     else if (spur.wo === 'spiel' && n) starten();
   });
@@ -1016,6 +1044,10 @@
       var p = pu.children[j];
       p.className = (j < z.anzahl ? 'an' : '') + (z.platz && j === z.platz - 1 ? ' ich' : '');
     }
+    var gold = golden(), orden = z.abzeichen && !gast && Konto.name();
+    el('ziellohn').textContent = gold ? T_('Geschafft: alle Türme sind golden, noch {0}.', restText(z.goldBis - jetztS())) : T_('Wird das Ziel erreicht, sind alle Türme einen Tag lang golden. Wer als Punkt dabei ist, bekommt ein Abzeichen.');
+    el('wochenbadge').hidden = !orden;
+    el('wochenbadge').textContent = T_('Wochenziel x{0}', z.abzeichen);
     el('zieltitel').textContent = erreicht ? T_('ZIEL ERREICHT') : T_('WOCHENZIEL');
     el('zielinfo').textContent = T_('{0} von {1} Spielern in dieser Woche, noch {2}.', z.anzahl, z.ziel, zielText()) + (z.anzahl > z.ziel ? T_(' ({0} darüber)', z.anzahl - z.ziel) : '');
     el('zielich').textContent = z.platz ? T_('Du bist Punkt {0}.', z.platz) : (Konto.name() && !gast ? T_('Spring einmal, dann zählst du mit.') : T_('Mit KroxenStudios-Konto zählst du als Punkt. Gäste zählen nicht.'));

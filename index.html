@@ -70,6 +70,26 @@
     .karte button.text { padding: 2px; margin-bottom: 4px; }
     .fuss { bottom: 6px; font-size: 11px; }
   }
+  #liveleiste:not(:empty) { cursor: pointer; pointer-events: auto; padding: 6px; }
+  #livetuerme button { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+  #livetuerme button:disabled { opacity: .45; cursor: default; }
+  #livetuerme span { font-weight: 400; font-size: 12px; }
+  #livesumme { margin: 0 0 8px; }
+  #live .karte > .leise { margin-top: 14px; }
+  #livezu, #statzu { margin-top: 8px; }
+  #statistik { align-items: safe center; overflow-y: auto; }
+  #statistik .karte { padding: 10px 0; }
+  #statistik h2 { font-size: 17px; color: #ffd34d; margin: 12px 0 6px; }
+  .kacheln { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 0 0 8px; }
+  .kacheln div { background: #1d1d2c; border-radius: 9px; padding: 8px 2px; }
+  .kacheln dd { margin: 0; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .kacheln dt { font-size: 10px; opacity: .7; }
+  .reihe { display: flex; justify-content: space-between; font-size: 13px; margin: 4px 2px; }
+  #stattop { text-align: left; margin: 0 0 12px; padding-left: 30px; font-size: 13px; max-height: 22vh; overflow-y: auto; }
+  #stattop li b { float: right; }
+  #stattop li, #rangliste li { cursor: pointer; }
+  #statseit { margin-top: 0; }
+  .badge.woche { color: #14141c; background: #ffd34d; }
   .schau { position: relative; height: clamp(120px, 33vh, 360px); border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #2e2e46; margin-bottom: 8px; }
   #schaubild { display: block; width: 100%; height: 100%; }
   .schrift { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 7px; text-align: left; font-size: 12px; background: linear-gradient(transparent, rgba(6,6,14,.9)); }
@@ -138,7 +158,7 @@
       <nav id="turmwahl"></nav>
       <p class="klein" id="refhinweis" hidden>Du wurdest eingeladen. Erstelle ein Konto, dann zählt die Einladung.</p>
       <div id="angemeldet" hidden>
-        <p class="wer">angemeldet als <em id="kontoname"></em> <span class="badge" id="supbadge" hidden>Supporter</span></p>
+        <p class="wer">angemeldet als <em id="kontoname"></em> <span class="badge" id="supbadge" hidden>Supporter</span> <span class="badge woche" id="wochenbadge" hidden></span></p>
         <button type="submit" id="losknopf">Los</button>
       </div>
       <div id="anmeldung">
@@ -152,9 +172,10 @@
   <div class="deck" id="mehr" hidden>
     <div class="karte">
       <h1 class="name">MEHR</h1>
-      <p class="regel">Ziehen, loslassen, springen. Der Boden ist tödlich.<br>Wer stirbt, bleibt liegen. <em>Für alle.</em><br>Jeder Fail baut den Weg nach oben.</p>
+      <p class="regel">Ziehen, loslassen, springen. Der Boden ist tödlich.<br>Wer stirbt, bleibt liegen. <em>Für alle.</em><br>Jeder Fail baut den Weg nach oben.<br>Retry zählt als Fail, dein Block bleibt dort liegen.</p>
       <p class="klein" id="lebenzeile"></p>
       <button type="button" class="text" id="zielaufzeile" hidden></button>
+      <button type="button" class="leise" id="stataufl">Statistik</button>
       <button type="button" class="leise" id="standteilen" hidden>Stand teilen</button>
       <button type="button" class="leise" id="runreset" hidden>Run neu starten</button>
       <button type="button" class="leise" id="abmelden" hidden>Abmelden</button>
@@ -169,6 +190,7 @@
       <div id="punkte"></div>
       <p class="regel" id="zielinfo"></p>
       <p class="regel" id="zielich"></p>
+      <p class="klein" id="ziellohn"></p>
       <div id="einladung" hidden>
         <p class="klein">Wer sich über deinen Link ein neues Konto erstellt, macht dich sofort zum Supporter (Abzeichen im Spiel, dazu 1000 Coins für Junkwing, bis zu 20 Mal). Gleiches Netzwerk zählt nicht.</p>
         <input id="einladungslink" type="text" readonly>
@@ -204,6 +226,27 @@
       <button type="button" id="rangzu">Zurück</button>
     </div>
   </div>
+  <div class="deck" id="statistik" hidden>
+    <div class="karte">
+      <h1 class="name">STATISTIK</h1>
+      <div id="statperson"></div>
+      <h2>Alle zusammen</h2>
+      <div id="statalle"></div>
+      <h2>Meiste Fails</h2>
+      <ol id="stattop"></ol>
+      <p class="klein" id="statseit"></p>
+      <button type="button" id="statzu">Zurück</button>
+    </div>
+  </div>
+  <div class="deck" id="live" hidden>
+    <div class="karte">
+      <h1 class="name">LIVE</h1>
+      <p id="livesumme"></p>
+      <div id="livetuerme"></div>
+      <button type="button" class="leise" id="livelink">Zuschau-Link kopieren</button>
+      <button type="button" id="livezu">Zurück</button>
+    </div>
+  </div>
   <button type="button" id="frisch" hidden>Neue Version: lädt in einer Minute neu, dein Stand bleibt</button>
   <div id="dev" hidden>dev: b = 150 bots, t = nächste fahne, x = tag zurücksetzen</div>
 </div>
@@ -219,6 +262,7 @@
 <script src="rang.js"></script>
 <script src="marken.js"></script>
 <script src="vorschau.js"></script>
+<script src="treff.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
