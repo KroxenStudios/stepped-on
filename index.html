@@ -108,6 +108,8 @@
   #wahrname { font-size: 24px; margin: 6px 0 14px; }
   #wahrtext { font-size: 16px; line-height: 1.55; margin: 0; }
   #wahrzu { flex: none; min-height: 76px; font-size: 22px; }
+  #frisch { position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%; font-size: 12px; padding: 7px 12px; }
+  #frisch[hidden] { display: none; }
   #dev { position: absolute; bottom: 52px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
 </style>
 </head>
@@ -202,6 +204,7 @@
       <button type="button" id="rangzu">Zurück</button>
     </div>
   </div>
+  <button type="button" id="frisch" hidden>Neue Version: lädt in einer Minute neu, dein Stand bleibt</button>
   <div id="dev" hidden>dev: b = 150 bots, t = nächste fahne, x = tag zurücksetzen</div>
 </div>
 <script src="sprache.js"></script>
@@ -210,6 +213,7 @@
 <script src="effekte.js"></script>
 <script src="wahrzeichen.js"></script>
 <script src="sim.js"></script>
+<script src="frisch.js"></script>
 <script src="config.js"></script>
 <script src="konto.js"></script>
 <script src="rang.js"></script>
