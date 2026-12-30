@@ -2,9 +2,11 @@ import { Raum as Zimmer } from './raum.js';
 import { DAUERTUERME, laufStart, laufFail, laufOben, hoeheMerken, ranglisten } from './rang.js';
 import { online, statistik, profil, todZaehlen } from './zahlen.js';
 import { zielStand, punktGeben } from './ziel.js';
+import { extra } from './extra.js';
+import { pruefung } from './werk.js';
 
 const KOPF = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'content-type, authorization', 'content-type': 'application/json' };
-const TAGFORM = new RegExp('^(\\d{4}-\\d{2}-\\d{2}|' + DAUERTUERME.join('|') + ')$');
+const TAGFORM = new RegExp('^(\\d{4}-\\d{2}-\\d{2}|u-[a-z0-9]{8}|' + DAUERTUERME.join('|') + ')$');
 
 function antwort(daten, status) {
   return new Response(JSON.stringify(daten), { status: status || 200, headers: KOPF });
@@ -67,7 +69,7 @@ async function zahlen(env, { von, bis }) {
 
 async function kontoWeg(env, { k }) {
   if (!NAME.test(String(k))) return antwort({ fehler: 'werte' }, 400);
-  await env.DB.batch([['koerper', 'wer'], ['ziel', 'konto'], ['lauf', 'wer'], ['best', 'wer'], ['hoehe', 'wer'], ['beweis', 'wer'], ['werte', 'wer'], ['abzeichen', 'konto']]
+  await env.DB.batch([['koerper', 'wer'], ['ziel', 'konto'], ['lauf', 'wer'], ['best', 'wer'], ['hoehe', 'wer'], ['beweis', 'wer'], ['werte', 'wer'], ['abzeichen', 'konto'], ['ruhm', 'wer'], ['tritt', 'wer'], ['tritt', 'auf'], ['duell', 'wer'], ['geist', 'wer'], ['werk_gast', 'wer'], ['werk', 'wer'], ['dabei', 'wer']]
     .map(([tabelle, spalte]) => env.DB.prepare(`delete from ${tabelle} where ${spalte} = ?1`).bind(k))
     .concat(env.DB.prepare('insert or replace into gesperrt (konto, bis) values (?1, ?2)').bind(k, Date.now() + 12 * 3600e3)));
   return antwort({ weg: k });
@@ -91,6 +93,11 @@ async function sitzungLesen(env, req) {
 
 export class Raum extends Zimmer {
   constructor(state, env) { super(state, env, ausweis); }
+
+  async fetch(req) {
+    if (new URL(req.url).pathname === '/pruefen') return antwort(await pruefung(req));
+    return super.fetch(req);
+  }
 }
 
 function lebenMs(env) {
@@ -107,6 +114,12 @@ async function aufraeumen(env, jetzt) {
   if (leben > 0) await env.DB.prepare('delete from koerper where t < ?1').bind(jetzt - leben * 2).run();
   await env.DB.prepare('delete from ziel where t < ?1').bind(jetzt - 56 * 86400000).run();
   await env.DB.prepare('delete from live where t < ?1').bind(jetzt - 3600000).run();
+  await env.DB.batch([
+    env.DB.prepare('delete from tritt where t < ?1').bind(jetzt - 30 * 86400000),
+    env.DB.prepare('delete from duell where t < ?1').bind(jetzt - 60 * 86400000),
+    env.DB.prepare('delete from geist where t < ?1').bind(jetzt - 60 * 86400000),
+    env.DB.prepare('delete from dabei where slot < ?1').bind(Math.floor(jetzt / 900000) - 200)
+  ]);
   await env.DB.batch(['tickets', 'gesperrt'].map(t => env.DB.prepare(`delete from ${t} where bis < ?1`).bind(jetzt)));
 }
 
@@ -131,10 +144,11 @@ export default {
       const jetzt = Date.now(), leben = lebenMs(env);
       const grenze = leben > 0 ? jetzt - leben : 0;
       const seit = Math.max(grenze, +url.searchParams.get('seit') || 0);
-      const frisch = await env.DB.prepare('select x, y, n, h, t, s from koerper where tag = ?1 and t > ?2 order by t desc limit 400').bind(tag, seit).all();
+      const felder = 'select k.x, k.y, k.n, k.h, k.t, k.s, r.zier, r.spruch from koerper k left join ruhm r on r.wer = k.wer';
+      const frisch = await env.DB.prepare(felder + ' where k.tag = ?1 and k.t > ?2 order by k.t desc limit 400').bind(tag, seit).all();
       let liste = frisch.results;
       if (!+url.searchParams.get('seit')) {
-        const quer = await env.DB.prepare('select x, y, n, h, t, s from koerper where tag = ?1 and t > ?2 order by random() limit 800').bind(tag, grenze).all();
+        const quer = await env.DB.prepare(felder + ' where k.tag = ?1 and k.t > ?2 order by random() limit 800').bind(tag, grenze).all();
         const da = new Set(liste.map(k => k.t + ':' + k.n + ':' + k.x));
         liste = liste.concat(quer.results.filter(k => !da.has(k.t + ':' + k.n + ':' + k.x)));
       }
@@ -222,6 +236,6 @@ export default {
       return antwort({ ok: true });
     }
 
-    return antwort({ fehler: 'weg' }, 404);
+    return await extra(req, url, env, { antwort, sitzungLesen, TAGFORM }) || antwort({ fehler: 'weg' }, 404);
   }
 };

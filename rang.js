@@ -66,6 +66,7 @@ var Rang = (function () {
   function menue(tuerme, aktiv, heute) {
     [''].concat(Object.keys(tuerme)).forEach(function (id) {
       var a = document.createElement('a'), u = new URL(location.href);
+      ['werk', 'geist', 'entwurf', 'schau'].forEach(function (q) { u.searchParams.delete(q); });
       if (id) u.searchParams.set('level', id); else u.searchParams.delete('level');
       a.href = u.href;
       var titel = Sprache.t(id ? tuerme[id].name : 'Heute'), bildchen = document.createElement('canvas'), schild = document.createElement('span');
