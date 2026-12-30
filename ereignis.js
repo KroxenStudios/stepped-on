@@ -10,9 +10,9 @@ var Ereignis = (function () {
 
   function artVon(slot) {
     var h = Math.imul(slot ^ 0x2c1b3c6d, 0x297a2d39) >>> 0;
-    var jetzt = (h ^ (h >>> 15)) % reihe.length;
+    var jetzt = ((h ^ (h >>> 15)) >>> 0) % reihe.length;
     var v = Math.imul((slot - 1) ^ 0x2c1b3c6d, 0x297a2d39) >>> 0;
-    if ((v ^ (v >>> 15)) % reihe.length === jetzt) jetzt = (jetzt + 1) % reihe.length;
+    if (((v ^ (v >>> 15)) >>> 0) % reihe.length === jetzt) jetzt = (jetzt + 1) % reihe.length;
     return reihe[jetzt];
   }
 
