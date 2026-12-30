@@ -9,8 +9,13 @@
   var heute = new Date();
   var LEVEL = S.tuerme[suche.get('level')] ? suche.get('level') : '';
   var DATUM = suche.get('tag') || [heute.getFullYear(), String(heute.getMonth() + 1).padStart(2, '0'), String(heute.getDate()).padStart(2, '0')].join('-');
-  var TAG = LEVEL || DATUM, ENDLOS = TAG === 'endlos';
+  var vorab = window.VORAB || {}, werk = vorab.werk, gegner = vorab.geist, ENTWURF = !!werk && werk.id === 'entwurf', FLUECHTIG = ENTWURF || !!gegner;
+  if (gegner) { LEVEL = S.tuerme[gegner.tag] ? gegner.tag : ''; if (/^\d/.test(gegner.tag)) DATUM = gegner.tag; }
+  var TAG = werk ? werk.id : LEVEL || DATUM, ENDLOS = TAG === 'endlos';
+  if (werk) LEVEL = '';
   var schluessel = 'stapel:' + TAG;
+  var lauf = [], schritte = 0, warBremse = false;
+  function notiere(art) { if (ENTWURF && lauf.length < 6000) lauf.push([schritte, art].concat([].slice.call(arguments, 1))); }
 
   var ich = {
     name: '',
@@ -18,23 +23,31 @@
   };
   localStorage.setItem('stapel:farbe', ich.farbe);
 
-  var turm = S.baueTurm(TAG);
-  var stand = JSON.parse(localStorage.getItem(schluessel) || 'null') || { koerper: [], rekord: 0, fails: 0, benutzt: 0, oben: null, ms: 0 };
+  var turm = werk ? Bauplan.baue(werk.bau, TAG) : S.baueTurm(TAG);
+  var stand = !FLUECHTIG && JSON.parse(localStorage.getItem(schluessel) || 'null') || { koerper: [], rekord: 0, fails: 0, benutzt: 0, oben: null, ms: 0 };
   if (suche.get('seil') === '0') S.regelnSetzen({ seil: false });
   if (suche.has('leben')) S.regelnSetzen({ koerperLeben: +suche.get('leben') * 1000 });
-  stand.koerper.forEach(function (k) { S.neuerKoerper(turm, k.x, k.y, k.n, k.h, k.t, k.s); });
+  function ablegen(k) {
+    var neu = S.neuerKoerper(turm, k.x, k.y, k.n, k.h, k.t, k.s);
+    neu.z = k.z || k.zier || '';
+    neu.sp = k.sp || k.spruch || 0;
+  }
+  stand.koerper.forEach(ablegen);
+  Geist.start('stapel:spur:' + TAG, gegner);
   S.aufraeumen(turm, Date.now());
   var bekannt = {};
   turm.koerper.forEach(function (k) { bekannt[k.t + ':' + k.n + ':' + Math.round(k.x)] = 1; });
 
   function sichern() {
-    stand.koerper = turm.koerper.slice(-1500).map(function (k) { return { x: Math.round(k.x * 10) / 10, y: Math.round(k.y * 10) / 10, n: k.n, h: k.h, t: k.t, s: k.s }; });
+    if (FLUECHTIG) return;
+    Geist.sichern();
+    stand.koerper = turm.koerper.slice(-1500).map(function (k) { return { x: Math.round(k.x * 10) / 10, y: Math.round(k.y * 10) / 10, n: k.n, h: k.h, t: k.t, s: k.s, z: k.z, sp: k.sp }; });
     try { localStorage.setItem(schluessel, JSON.stringify(stand)); } catch (e) {}
   }
 
   if (turm.weiter) while (turm.fahnen.length <= (stand.fahne | 0)) turm.weiter(turm.feste[turm.feste.length - 1].y1 + 1200);
   var f = S.figur(W / 2, R), uhr = 0, kamY = 0, wackel = 0, letzteFahne = turm.fahnen[Math.min(stand.fahne | 0, turm.fahnen.length - 1)] || turm.fahnen[0], spielt = false, laeuft = 0;
-  var spur = Frisch.spur();
+  var spur = FLUECHTIG ? null : Frisch.spur();
   if (spur && spur.k !== schluessel) spur = null;
   if (spur) {
     if (turm.weiter) turm.weiter(spur.y + 2400);
@@ -90,12 +103,13 @@
   var BREMSZEIT = 0.25, druck = { an: false, los: -9, landung: -9 };
   function gebremst() { return druck.an || uhr - druck.los <= BREMSZEIT; }
   function druckEnde() { if (druck.an) { druck.an = false; druck.los = uhr; } }
+  function rollStopp() { if (f.roll && uhr - druck.landung <= BREMSZEIT) { f.roll.n = 1; notiere(Lauf.ROLLSTOPP); } }
   window.addEventListener('pointerup', druckEnde);
   window.addEventListener('pointercancel', druckEnde);
   window.addEventListener('blur', druckEnde);
   leinwand.addEventListener('pointerdown', function (e) {
     druck.an = true;
-    if (f.roll && uhr - druck.landung <= BREMSZEIT) f.roll.n = 1;
+    rollStopp();
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
     else if (ton.state === 'suspended') ton.resume();
     if (!spielt || f.tot || f.flug || zuschauen) return;
@@ -108,10 +122,12 @@
   function seilTippen(e) {
     if (f.seil) {
       S.seilLoesen(f, uhr);
+      notiere(Lauf.LOS);
       piep(300, 0.08, 'triangle', 0.05, 200);
       return;
     }
     var p = weltPunkt(e), r = S.seilWerfen(turm, f, p[0], p[1], uhr);
+    if (r.ok) notiere(Lauf.SEIL, p[0], p[1]);
     if (r.ok) { piep(420, 0.1, 'sawtooth', 0.04, 700); return; }
     if (r.grund === 'leer') melde(T_('seil leer, erst wieder landen'), '#ffb08a');
     else if (r.grund === 'weit') melde(T_('zu weit weg'), '#ffb08a');
@@ -132,7 +148,10 @@
     var s = W / leinwand.clientWidth;
     var a = S.abschuss((z.ax - z.bx) * s, (z.by - z.ay) * s);
     if (!a) return;
+    notiere(Lauf.SPRUNG, f.x, f.y, a.vx, a.vy);
     f.vx = a.vx; f.vy = a.vy; f.steht = null; f.luft = 0;
+    if (!stand.ms && !stand.fails && !stand.oben) Geist.los(wandUhr, ich.farbe);
+    Sturm.gesprungen();
     piep(260 + a.kraft * 420, 0.12, 'square', 0.05, 520 + a.kraft * 500);
     if (!laeuft) {
       if (LEVEL && !turm.weiter && !stand.ms && !stand.oben && !gast) Rang.start(LEVEL);
@@ -145,6 +164,7 @@
     var a = S.abschuss((z.ax - z.bx) * s, (z.by - z.ay) * s);
     if (!a || f.steht) return;
     if (!S.doppelsprung(f, a, uhr)) { melde(T_('doppelsprung in {0} s', Math.ceil(f.doppelAb - uhr)), '#ffb08a'); return; }
+    notiere(Lauf.DOPPEL, f.x, f.y, a.vx, a.vy);
     piep(520, 0.14, 'square', 0.05, 1100);
     for (var i = 0; i < 10; i++) splitter.push({ x: f.x + (Math.random() - 0.5) * 16, y: f.y - R, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 60, t: uhr, h: -1, gr: 2.5 });
   }
@@ -179,6 +199,8 @@
 
   function hinterlassen(y) {
     var k = S.neuerKoerper(turm, f.x, y, ich.name || 'du', ich.farbe, Date.now(), ich.supporter);
+    var ruhm = Nachruhm.meins();
+    k.z = ruhm.zier; k.sp = ruhm.spruch;
     bekannt[k.t + ':' + k.n + ':' + Math.round(k.x)] = 1;
     stand.fails++;
     sichern();
@@ -304,6 +326,7 @@
   }
   function nochmalVonFahne() {
     if (!spielt || zuschauen || f.tot || f.flug) return;
+    notiere(Lauf.ZURUECK);
     if (!fahnenplatz()) {
       funken(f.x, f.y, ich.farbe, 14, 90);
       hinterlassen(f.steht ? f.y - 3 : f.y);
@@ -337,6 +360,7 @@
     if (s.art === 'koerper' && e.landung > 0.12) {
       var k = s.ref;
       stand.benutzt++;
+      if (!ENTWURF) Nachruhm.getreten(TAG, k);
       melde(k.n === (ich.name || 'du') ? T_('auf dir selbst gelandet') : T_('danke {0}', Sprache.wer(k.n)), 'hsl(' + k.h + ',80%,70%)');
       piep(660, 0.09, 'sine', 0.06, 880);
     }
@@ -364,6 +388,16 @@
       stand.oben = { ms: performance.now() - laeuft, fails: stand.fails, benutzt: stand.benutzt };
       sichern();
       if (LEVEL && !gast && !DEV) Rang.oben(LEVEL, function () { melde(T_('run nicht gewertet, die verbindung hat gefehlt'), '#ffb08a'); });
+      Geist.oben(hoeheBei(f.y));
+      abrechnen(true);
+      if (!ENTWURF) Nachruhm.still('/gekroent', { tag: TAG });
+      if (werk && !ENTWURF) Nachruhm.still('/werk/gespielt', { id: TAG, oben: 1 });
+      if (ENTWURF) {
+        try { localStorage.setItem('stapel:beweis', JSON.stringify({ bau: JSON.stringify(werk.bau), lauf: lauf })); } catch (x) {}
+        spielt = false;
+        setTimeout(function () { Werkstatt.hochladen(werk); }, 700);
+        return;
+      }
       Effekte.feier(f.x, f.y + 10, uhr, 120);
       [523, 659, 784, 1046, 1318].forEach(function (q, i) { setTimeout(function () { piep(q, 0.3, 'square', 0.05); }, i * 110); });
       setTimeout(zielBild, 900);
@@ -389,19 +423,40 @@
   function jetztS() { return Date.now() + versatz; }
   var takt = 1 / 120, rest = 0, vorher = performance.now(), putzUhr = 0;
   var wandUhr = 0;
+  function abrechnen(erzwungen) {
+    var e = Geist.abrechnen(erzwungen);
+    if (!e) return;
+    melde(e.besser ? T_('geist geschlagen') : T_('der geist war besser'), e.besser ? '#9ef7b0' : '#9fd8ff');
+    Nachruhm.still('/duell', e);
+  }
+  function stuermisch(dt) {
+    var frei = !FLUECHTIG && !zuschauen && (!LEVEL || ENDLOS);
+    var heiss = Sturm.takt({ an: frei, ms: jetztS(), dt: dt, turm: turm, f: f, fahne: letzteFahne.y, ueberstanden: function (slot) { Nachruhm.still('/dabei', { slot: slot }); } });
+    if (!heiss) return;
+    f.tot = true;
+    sterben();
+    Sturm.verbrannt(letzteFahne.y);
+  }
   function rechne(dt) {
-    uhr += dt;
+    schritte++;
+    uhr = ENTWURF ? schritte * dt : uhr + dt;
     wandUhr += dt;
     var soll = jetztS() / 1000;
     if (Math.abs(soll - wandUhr) > 0.25) wandUhr = soll;
+    var fest = ENTWURF ? uhr : Geist.wanduhr();
+    if (fest !== null) wandUhr = fest;
     S.bewege(turm, wandUhr);
     S.broeselUhr(turm, uhr);
     if (zuschauen) return;
+    Geist.takt(f.x, f.y, hoeheBei(f.y));
+    abrechnen(false);
+    stuermisch(dt);
     if (f.tot) {
       if (uhr - totSeit > 0.6) aufstehen();
       return;
     }
     f.bremse = gebremst();
+    if (f.bremse !== warBremse) { warBremse = f.bremse; if (ENTWURF && lauf.length < 6000) lauf.push([schritte - 1, Lauf.BREMSE, warBremse ? 1 : 0]); }
     var e = S.schritt(turm, f, dt, uhr);
     if (!e) return;
     if (e.ding) sonderbar(e.ding);
@@ -628,11 +683,14 @@
         var rz = S.restzeit(k, jetztS());
         var verblasst = rz < 600000 ? 0.35 + 0.65 * Math.max(0, rz) / 600000 : 1;
         block(k.x, k.y, k.h, 1.25, 0.66, true, verblasst, 0, k.s);
+        if (k.z) Nachruhm.maleZier(g, welt2bild(k.x, k.y), R * px * 0.94, k, uhr);
         var dx = k.x - f.x, dy = k.y - f.y;
         if (dx * dx + dy * dy < 4900) {
           var p = welt2bild(k.x, k.y + 11);
           g.fillStyle = 'rgba(255,255,255,0.75)';
           g.fillText(Sprache.wer(k.n) + (k.s ? ' (Supporter)' : '') + (isFinite(rz) ? '  ' + restText(rz) : ''), p[0], p[1]);
+          var satz = Zier.sprueche[k.sp];
+          if (satz && satz.text) g.fillText('\u201e' + T_(satz.text) + '\u201c', p[0], p[1] - 9 * px);
         }
       });
     }
@@ -648,6 +706,7 @@
     }
 
     dingeMalen(unten, oben);
+    Geist.male({ g: g, px: px, hoehe: H, welt: welt2bild, block: block });
 
     var sr = S.regeln.seil;
     if (!zuschauen && !f.tot && sr.an && !f.steht && !f.seil && f.ladungen > 0 && uhr >= f.bereit && f.y >= sr.minHoehe) {
@@ -675,6 +734,7 @@
     });
 
     Effekte.vorne(buehne, zuschauen ? null : f, uhr, B, H);
+    Sturm.male({ g: g, px: px, dpr: dpr, breite: B, hoehe: H, welt: welt2bild }, f);
     g.restore();
     if (ENDLOS) {
       var wen = zuschauen ? Live.ziel() : f;
@@ -717,6 +777,10 @@
     anzeige.fails.textContent = stand.fails;
     anzeige.koerper.textContent = turm.koerper.length;
     var sg = S.regeln.seil;
+    var wetter = Sturm.text(T_);
+    el('wetter').textContent = wetter;
+    el('wetter').hidden = !wetter;
+    if (wetter) el('wetter').style.color = Sturm.info().info.farbe;
     anzeige.seil.textContent = sg.an && !zuschauen ? T_('seil') + ' ' + f.ladungen + '/' + sg.ladungen : '';
   }
 
@@ -751,7 +815,7 @@
   function teiltext() {
     var o = stand.oben;
     var d = TAG.split('-');
-    var tg = LEVEL ? T_(S.tuerme[LEVEL].name) : Sprache.lang === 'de' ? d[2] + '.' + d[1] + '.' : d[1] + '-' + d[2];
+    var tg = werk ? werk.name : LEVEL ? T_(S.tuerme[LEVEL].name) : Sprache.lang === 'de' ? d[2] + '.' + d[1] + '.' : d[1] + '-' + d[2];
     if (o) return T_('STEPPED ON {0} | oben in {1} | {2} Fails | {3}x auf anderen gelandet', tg, zeit(o.ms), o.fails, o.benutzt);
     return T_('STEPPED ON {0} | {1} m | {2} Fails', tg, Math.floor(stand.rekord), stand.fails);
   }
@@ -759,12 +823,13 @@
   function zielBild() {
     var o = stand.oben;
     document.getElementById('zielwerte').textContent = T_('Zeit {0} · {1} Fails · {2}x auf anderen gelandet', zeit(o.ms), o.fails, o.benutzt);
-    el('nochmalrun').hidden = !LEVEL;
+    el('nochmalrun').hidden = !(LEVEL || (werk && !ENTWURF));
     document.getElementById('ziel').hidden = false;
   }
 
   function frischerRun() {
     Object.assign(stand, { fails: 0, benutzt: 0, fahne: 0, gesehen: 0, oben: null, ms: 0 });
+    Geist.weg();
     sichern();
     laeuft = 0;
     letzteFahne = turm.fahnen[0];
@@ -781,7 +846,7 @@
 
   function bildTeilen() {
     var wo = location.protocol === 'file:' ? 'https://stapel-turm.kroxenstudios.workers.dev/' : location.origin + location.pathname;
-    Teilbild.teilen({ turm: turm, W: W, name: ich.name || 'du', rekord: stand.rekord, hoch: ortVon(stand.rekord), zeile: teiltext(), adresse: wo }, function () { melde(T_('kopiert'), '#9ef'); });
+    Teilbild.teilen({ turm: turm, W: W, name: ich.name || 'du', rekord: stand.rekord, hoch: ortVon(stand.rekord), zeile: teiltext(), adresse: wo + (werk && !ENTWURF ? '?werk=' + TAG : '') }, function () { melde(T_('kopiert'), '#9ef'); });
   }
   document.getElementById('teilen').addEventListener('click', bildTeilen);
   document.getElementById('standteilen').addEventListener('click', bildTeilen);
@@ -822,14 +887,15 @@
     if (gast) el('gast').textContent = T_('Weiterspielen');
     schauInfo();
     el('standteilen').hidden = false;
-    el('runreset').hidden = !LEVEL;
+    el('runreset').hidden = !(LEVEL || (werk && !ENTWURF));
     chatZu();
     el('vorhang').hidden = false;
   }
   function starten() {
     gestartet = true;
     zuschauModus(false);
-    Live.start(liveAn);
+    if (!ENTWURF) Live.start(liveAn);
+    if (werk && !ENTWURF && !gast) Nachruhm.still('/werk/gespielt', { id: TAG, oben: 0 });
     el('mehr').hidden = true;
     el('vorhang').hidden = true;
     spielt = true;
@@ -909,7 +975,7 @@
     el('abmelden').hidden = el('kontoseite').hidden = false;
     el('anmeldung').hidden = true;
     el('refhinweis').hidden = true;
-    Konto.sitzung().then(function () { supporterZeigen(); netz.holen(); Live.neu(); });
+    Konto.sitzung().then(function () { supporterZeigen(); netz.holen(); Live.neu(); Nachruhm.frisch(); });
     punktGegeben = false;
     einladungLaden();
   }
@@ -967,7 +1033,7 @@
     u.searchParams.set('lang', Sprache.lang === 'de' ? 'en' : 'de');
     location.href = u.href;
   });
-  Rang.menue(S.tuerme, LEVEL, DATUM);
+  Rang.menue(S.tuerme, werk ? '-' : LEVEL, DATUM);
   function schauInfo() {
     var teile = [T_('rekord') + ' ' + Math.floor(stand.rekord) + ' m', T_('{0} körper', turm.koerper.length)];
     var spitze = ENDLOS && Marken.alle()[Marken.alle().length - 1];
@@ -1003,7 +1069,27 @@
       return { k: schluessel, x: f.x, y: f.y, kam: kamY, doppel: Math.max(0, f.doppelAb - uhr), gast: gast, wo: zuschauen ? 'schau' : el('vorhang').hidden ? 'spiel' : 'menue' };
     }
   });
-  if (LEVEL) el('turmzeile').textContent = T_(S.tuerme[LEVEL].name);
+  var zusatz = { konto: function () { return !gast && !!Konto.name(); }, melde: melde };
+  Nachruhm.start(zusatz);
+  Werkstatt.start(zusatz);
+  el('duellauf').addEventListener('click', function () {
+    var knopf = el('duellauf'), vorher = T_('Geist teilen'), paket = !ENTWURF && Geist.paket(TAG);
+    var sag = function (t) { knopf.textContent = t; setTimeout(function () { knopf.textContent = vorher; }, 2600); };
+    if (!zusatz.konto()) { sag(T_('Nur mit Konto.')); return; }
+    if (!paket || gegner) { sag(T_('Erst einen neuen Run springen.')); return; }
+    knopf.textContent = '...';
+    Nachruhm.ruf('/geist', paket).then(function (d) {
+      var link = Werkstatt.adresse('?geist=' + d.id);
+      knopf.textContent = T_('Link kopieren');
+      knopf.onclick = function () { Werkstatt.teilen(link, knopf, T_('Link kopieren')); };
+      Werkstatt.teilen(link, knopf, T_('Link kopieren'));
+    }).catch(function () { sag(T_('Server gerade nicht erreichbar.')); });
+  });
+  if (vorab.fehlt) melde(T_('Den Link gibt es nicht mehr.'), '#ffb08a');
+  if (gegner) el('schauduell').textContent = T_('Duell gegen {0}: {1} m in {2}', gegner.n, gegner.m, zeit(gegner.ms));
+  el('schauduell').hidden = !gegner;
+  if (werk) el('turmzeile').textContent = werk.name || T_('Entwurf');
+  else if (LEVEL) el('turmzeile').textContent = T_(S.tuerme[LEVEL].name);
   else el('tagname').textContent = Sprache.lang === 'de' ? TAG.split('-').reverse().join('.') : TAG;
 
   function dauerText(ms) {
@@ -1066,7 +1152,7 @@
       return h;
     },
     melden: function (k, nochmal) {
-      if (!API || gast) return;
+      if (!API || gast || ENTWURF) return;
       Konto.sitzung(nochmal).then(function (s) {
         if (!s) return;
         return fetch(API + '/tod', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + s }, body: JSON.stringify({ tag: TAG, x: k.x, y: k.y, h: k.h }) }).then(function (r) {
@@ -1076,7 +1162,7 @@
       }).catch(function () {});
     },
     punkt: function () {
-      if (!API || gast || punktGegeben || !Konto.name()) return;
+      if (!API || gast || ENTWURF || punktGegeben || !Konto.name()) return;
       punktGegeben = true;
       Konto.sitzung().then(function (s) {
         if (!s) { punktGegeben = false; return; }
@@ -1097,7 +1183,7 @@
       }).catch(function () {});
     },
     holen: function () {
-      if (!API) return;
+      if (!API || ENTWURF) return;
       fetch(API + '/turm?tag=' + TAG + '&seit=' + netz.seit).then(function (r) { return r.json(); }).then(function (d) {
         if (d.jetzt) versatz = d.jetzt - Date.now();
         if (d.regeln && !suche.has('seil')) S.regelnSetzen(d.regeln);
@@ -1109,7 +1195,7 @@
           var id = k.t + ':' + k.n + ':' + Math.round(k.x);
           if (bekannt[id]) return;
           bekannt[id] = 1;
-          S.neuerKoerper(turm, k.x, k.y, k.n, k.h, k.t, k.s);
+          ablegen(k);
           neu++;
         });
         if (S.aufraeumen(turm, jetztS()) || neu) sichern();

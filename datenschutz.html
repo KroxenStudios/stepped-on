@@ -102,6 +102,16 @@
       Beim <b>Zuschauen</b> sehen andere lediglich, dass jemand mehr zuschaut.
       Bitte schreib keine persönlichen Daten in den Chat.</p>
 
+    <h2>Nachruhm, Geist-Duell und Werkstatt (mit Konto)</h2>
+    <p><b>Nachruhm:</b> Landest du mit Konto auf dem Körper eines anderen, speichern wir beide Benutzernamen, den Turm und den Zeitpunkt
+      (30 Tage), dazu dauerhaft deine Punktzahl und gewählte Zierde. Zierde und Grabspruch sind für alle an deinen Körpern sichtbar.
+      Für die Teilnahme an Turm-Ereignissen speichern wir Benutzername und Zeitfenster (etwa zwei Tage).</p>
+    <p><b>Geist-Duell:</b> Teilst du einen Lauf, speichern wir deine Bewegungen, deinen Anzeigenamen, Farbe, Zeit und Höhe für 60 Tage.
+      Jeder mit dem Link kann das sehen. Trittst du gegen einen Geist an, sehen dessen Besitzer und jeder mit dem Link deinen Anzeigenamen und dein Ergebnis.</p>
+    <p><b>Werkstatt:</b> Veröffentlichte Türme (Name, Aufbau, dein Anzeigename) sind öffentlich, bis du sie löschst. Wir speichern je Konto,
+      ob es den Turm gespielt und die Krone erreicht hat. Entwürfe bleiben nur in deinem Browser (<code>stapel:entwurf</code>,
+      <code>stapel:beweis</code>), ebenso die Aufzeichnung deines Laufs (<code>stapel:spur:…</code>). Löschst du dein Konto, ist all das weg.</p>
+
     <h2>7. Hosting</h2>
     <p>Stepped On wird über Cloudflare Workers ausgeliefert, der Server und die Datenbank (Cloudflare D1) laufen ebenfalls dort. Dabei
       verarbeitet Cloudflare technisch notwendige Zugriffsdaten (z. B. IP-Adresse, Zeitpunkt) in Server-Logs, um die Seite auszuliefern. Der
@@ -197,6 +207,15 @@
       connected. Positions and messages are not stored in a database and are gone after disconnecting. <b>As a guest</b>
       others see your block colour, your position and a random tag such as "guest 4f2"; you cannot chat. While
       <b>spectating</b>, others only see that one more person is watching. Please do not write personal data in the chat.</p>
+
+    <h2>Legacy, ghost duels and workshop (with account)</h2>
+    <p><b>Legacy:</b> If you land on someone else's body while signed in, we store both user names, the tower and the time (30 days), plus your
+      points and chosen decoration. Decoration and epitaph are visible to everyone on your bodies. For taking part in tower events we store
+      user name and time slot (about two days).</p>
+    <p><b>Ghost duels:</b> If you share a run, we store your movements, display name, colour, time and height for 60 days. Anyone with the link
+      can see it. If you race a ghost, its owner and anyone with the link see your display name and result.</p>
+    <p><b>Workshop:</b> Published towers (name, layout, your display name) are public until you delete them. We store per account whether it
+      played the tower and reached the crown. Drafts and run recordings stay in your browser. Deleting your account removes all of this.</p>
 
     <h2>7. Hosting</h2>
     <p>Stepped On is delivered through Cloudflare Workers; the server and database (Cloudflare D1) run there too. Cloudflare

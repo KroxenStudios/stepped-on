@@ -27,6 +27,7 @@
   button { background: #ffd34d; color: #14141c; font-weight: 700; cursor: pointer; }
   button.leise { background: #2a2a3c; color: #dde; margin-top: 8px; }
   .badge { display: inline-block; font-size: 11px; font-weight: 700; color: #ffd34d; border: 1px solid #ffd34d; border-radius: 999px; padding: 1px 8px; vertical-align: middle; }
+  .badge[hidden] { display: none; }
   #einladung input { font-size: 12px; }
   #einladung .klein { margin: 0 0 10px; }
   #einladung { margin-bottom: 14px; }
@@ -130,6 +131,23 @@
   #wahrzu { flex: none; min-height: 76px; font-size: 22px; }
   #frisch { position: absolute; bottom: 56px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 94%; font-size: 12px; padding: 7px 12px; }
   #frisch[hidden] { display: none; }
+  #wetter { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 800; letter-spacing: 1px; background: rgba(8,8,16,.7); padding: 4px 10px; border-radius: 999px; pointer-events: none; }
+  #wetter[hidden], #schauduell[hidden] { display: none; }
+  .deck.liste { align-items: safe center; overflow-y: auto; z-index: 3; background: #0b0b14; }
+  .deck.liste .karte { padding: 12px 0; }
+  .deck.liste h1.name { font-size: 30px; }
+  .deck.liste h2 { font-size: 15px; color: #ffd34d; margin: 14px 0 6px; }
+  .deck.liste button { margin-top: 6px; }
+  .deck.liste button:disabled { opacity: .4; cursor: default; }
+  .gross { font-size: 30px; font-weight: 800; color: #ffd34d; margin: 0 0 6px; }
+  .klein.frei { margin: 6px 0; }
+  .raster { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .raster.drei { grid-template-columns: repeat(3, 1fr); }
+  .raster button { padding: 8px 4px; font-size: 13px; }
+  .reihe.turm { gap: 5px; margin: 0; }
+  .reihe.turm button { text-align: left; }
+  .reihe.turm button + button { width: auto; }
+  .reihe.turm span { display: block; font-weight: 400; font-size: 11px; opacity: .7; }
   #dev { position: absolute; bottom: 52px; left: 8px; font-size: 11px; opacity: .55; pointer-events: none; }
 </style>
 </head>
@@ -143,6 +161,7 @@
   <button type="button" id="zielhud" hidden><span id="zielzahl"></span><span class="balken"><i id="zielfuell"></i></span></button>
   <button type="button" id="menuknopf">Menü</button>
   <div id="liveleiste"></div>
+  <div id="wetter" hidden></div>
   <div id="chatlog" hidden></div>
   <form id="chatform" hidden><input id="chattext" maxlength="100" placeholder="Nachricht, Enter sendet" autocomplete="off"><button type="submit">Senden</button></form>
   <button type="button" id="chatknopf">Chat</button>
@@ -166,6 +185,8 @@
         <button type="button" id="login">Mit KroxenStudios-Konto anmelden</button>
         <div class="paar"><button type="button" class="leise" id="neukonto">Konto erstellen</button><button type="button" class="leise" id="gast">Als Gast spielen</button></div>
       </div>
+      <p class="klein frei" id="schauduell" hidden></p>
+      <div class="paar"><button type="button" class="leise" id="ruhmauf">Nachruhm</button><button type="button" class="leise" id="duellauf">Geist teilen</button><button type="button" class="leise" id="werkauf">Werkstatt</button></div>
       <div class="paar drei"><button type="button" class="leise" id="rangauf">Rangliste</button><button type="button" class="leise" id="zuschauen">Zuschauen</button><button type="button" class="leise" id="mehrauf">Mehr</button></div>
     </div>
   </form>
@@ -264,6 +285,14 @@
 <script src="marken.js"></script>
 <script src="vorschau.js"></script>
 <script src="treff.js"></script>
-<script src="game.js"></script>
+<script src="zier.js"></script>
+<script src="ereignis.js"></script>
+<script src="bauplan.js"></script>
+<script src="lauf.js"></script>
+<script src="sturm.js"></script>
+<script src="geist.js"></script>
+<script src="nachruhm.js"></script>
+<script src="werkstatt.js"></script>
+<script src="start.js"></script>
 </body>
 </html>

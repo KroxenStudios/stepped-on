@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Stepped On: Werkstatt</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0c14; color: #eef; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; }
+  #rahmen { display: flex; flex-direction: column; height: 100%; max-width: 60vh; min-width: 300px; margin: 0 auto; }
+  header, footer { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; }
+  button, input { font: inherit; font-size: 13px; border: 0; border-radius: 8px; padding: 8px 10px; }
+  button { background: #2a2a3c; color: #dde; cursor: pointer; font-weight: 600; }
+  button.an, button.los { background: #ffd34d; color: #14141c; }
+  input { background: #1d1d2c; color: #fff; flex: 1; min-width: 0; }
+  #platz { position: relative; flex: 1; min-height: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #hinweis { padding: 0 8px; font-size: 12px; opacity: .75; min-height: 16px; }
+  footer button { flex: 1; }
+</style>
+</head>
+<body>
+<div id="rahmen">
+  <header>
+    <input id="name" maxlength="28" placeholder="Name des Turms">
+    <button type="button" id="zurueck">Zum Spiel</button>
+  </header>
+  <header id="werkzeuge"></header>
+  <div id="hinweis"></div>
+  <div id="platz"><canvas id="flaeche"></canvas></div>
+  <footer>
+    <button type="button" id="kurz">Schmaler</button>
+    <button type="button" id="lang">Breiter</button>
+    <button type="button" id="dorn">Stacheln</button>
+    <button type="button" id="weg">Löschen</button>
+    <button type="button" id="undo">Rückgängig</button>
+  </footer>
+  <footer>
+    <button type="button" id="leer">Neu anfangen</button>
+    <button type="button" id="test" class="los">Selber nach oben springen</button>
+  </footer>
+</div>
+<script src="sprache.js"></script>
+<script src="bauplan.js"></script>
+<script src="bauen.js"></script>
+</body>
+</html>

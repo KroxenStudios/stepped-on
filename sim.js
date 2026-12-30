@@ -545,6 +545,7 @@ var Stapel = (function () {
     }
     if (!f.steht) {
       f.vy -= G * dt * turm.schwer * (uhr < f.mond ? 0.45 : 1);
+      if (turm.wind) f.vx += turm.wind * dt;
       f.luft += dt;
     }
     f.x += f.vx * dt;
