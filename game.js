@@ -1230,5 +1230,12 @@
     zaehl.src = 'https://kroxenstudios.goatcounter.com/count?p=' + encodeURIComponent('/stapel') + '&t=Stepped%20On&rnd=' + Math.random().toString(36).slice(2);
   }
 
+  import('./kanal.js').then(function (k) {
+    k.kanal({
+      sprache: Sprache.lang, basis: Konto.wurzel,
+      frei: function () { return !el('vorhang').hidden && !document.querySelector('.deck:not([hidden]):not(#vorhang)'); }
+    });
+  }).catch(function () {});
+
   requestAnimationFrame(bild);
 })();

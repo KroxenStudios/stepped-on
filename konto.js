@@ -84,6 +84,7 @@ var Konto = (function () {
   }
 
   return {
+    wurzel: KONTEN,
     name: function () { return lies(TOK) ? lies(USR) : null; },
     supporter: function () { return supporter; },
     eingeladen: function () { return !!lies(REF) && !lies(TOK); },
