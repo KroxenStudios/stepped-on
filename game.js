@@ -105,13 +105,13 @@
   function druckEnde() { if (druck.an) { druck.an = false; druck.los = uhr; } }
   function rollStopp() { if (f.roll && uhr - druck.landung <= BREMSZEIT) { f.roll.n = 1; notiere(Lauf.ROLLSTOPP); } }
   window.addEventListener('pointerup', druckEnde);
+  window.addEventListener('pointerup', function () { if (ton && ton.state !== 'running') ton.resume().catch(function () {}); });
   window.addEventListener('pointercancel', druckEnde);
   window.addEventListener('blur', druckEnde);
   leinwand.addEventListener('pointerdown', function (e) {
     druck.an = true;
     rollStopp();
     if (!ton) { try { ton = new (window.AudioContext || window.webkitAudioContext)(); } catch (x) {} }
-    else if (ton.state === 'suspended') ton.resume();
     if (!spielt || f.tot || f.flug || zuschauen) return;
     leinwand.setPointerCapture(e.pointerId);
     zieh = { ax: e.clientX, ay: e.clientY, bx: e.clientX, by: e.clientY, t: performance.now(), sprung: !!f.steht };
@@ -748,7 +748,7 @@
       var t = uhr - n.t;
       g.globalAlpha = Math.min(1, (1.8 - t) * 2);
       g.fillStyle = n.farbe;
-      g.fillText(n.text, B / 2, H * 0.28 - t * 18 * dpr - (meldungen.length - 1 - i) * 18 * dpr);
+      g.fillText(n.text, B / 2, Math.max(H * 0.28, 212 * dpr) - t * 18 * dpr - (meldungen.length - 1 - i) * 18 * dpr);
     });
     g.globalAlpha = 1;
     g.textAlign = 'left';
@@ -1072,18 +1072,21 @@
   var zusatz = { konto: function () { return !gast && !!Konto.name(); }, melde: melde };
   Nachruhm.start(zusatz);
   Werkstatt.start(zusatz);
+  var verschickt = {};
   el('duellauf').addEventListener('click', function () {
     var knopf = el('duellauf'), vorher = T_('Geist teilen'), paket = !ENTWURF && Geist.paket(TAG);
     var sag = function (t) { knopf.textContent = t; setTimeout(function () { knopf.textContent = vorher; }, 2600); };
     if (!zusatz.konto()) { sag(T_('Nur mit Konto.')); return; }
     if (!paket || gegner) { sag(T_('Erst einen neuen Run springen.')); return; }
+    if (verschickt.spur === paket.spur) { Werkstatt.teilen(verschickt.link, knopf, vorher); return; }
     knopf.textContent = '...';
+    knopf.disabled = true;
     Nachruhm.ruf('/geist', paket).then(function (d) {
       var link = Werkstatt.adresse('?geist=' + d.id);
+      verschickt = { spur: paket.spur, link: link };
       knopf.textContent = T_('Link kopieren');
-      knopf.onclick = function () { Werkstatt.teilen(link, knopf, T_('Link kopieren')); };
       Werkstatt.teilen(link, knopf, T_('Link kopieren'));
-    }).catch(function () { sag(T_('Server gerade nicht erreichbar.')); });
+    }).catch(function () { sag(T_('Server gerade nicht erreichbar.')); }).then(function () { knopf.disabled = false; });
   });
   if (vorab.fehlt) melde(T_('Den Link gibt es nicht mehr.'), '#ffb08a');
   if (gegner) el('schauduell').textContent = T_('Duell gegen {0}: {1} m in {2}', gegner.n, gegner.m, zeit(gegner.ms));
