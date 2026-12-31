@@ -128,6 +128,7 @@
     else sichern();
     griff = null;
   });
+  c.addEventListener('pointercancel', function () { griff = null; sichern(); });
   c.addEventListener('wheel', function (e) { e.preventDefault(); boden = klemm(boden - e.deltaY * 0.6, -60, Bauplan.DECKE - 200); }, { passive: false });
 
   function aendern(tun) {
